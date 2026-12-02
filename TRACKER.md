@@ -105,8 +105,9 @@ _Last updated: 2026-12-02_
     2020, in a different code set (no `BCODE` matches, quantities match nothing). They don't explain
     the 2,516 unexplained `COSTNET` values or the 331 stock differences (BUSINESS_RULES W5). The
     planned `price_lists.py` wasn't built.
-  - **Git repo:** private GitHub repo `padipat-sit/kacc-web` (branch `main`), first commit 2026-12-02.
-    `data/` and `*.sqlite` are git-ignored; give the DevOps friend access when work is handed over.
+  - **Git repo:** private GitHub repo `padipat-sit/a2o` (branch `main`, **SHA-256** object format), first
+    commit 2026-12-02. `data/` and `*.sqlite` are git-ignored; give the DevOps friend access when work is
+    handed over. An earlier SHA-1 copy, `padipat-sit/kacc-web`, is out of date and can be deleted.
 
 ## Remaining tasks
 
