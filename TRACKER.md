@@ -1,0 +1,367 @@
+# Project tracker
+
+**Goal:** replace KAcc9 with an in-house web app that has the features ASCO actually uses.
+**Done when:** for the same month-end, the new system's trial balance, stock valuation, and
+customer and supplier balances match KAcc. Then KAcc can be retired.
+
+_Last updated: 2026-12-02_
+
+## Phases
+
+| # | Phase | Status | Estimate | Notes |
+|---|---|---|---|---|
+| 0 | Data import and checks | ✅ Done (2026-12-02) | 1–2 wk | Importer in `importer/` |
+| 1 | Work out KAcc's business rules | 🔄 Data analysis done (W1–W12, 2026-12-02); VM tests and staff questions pending | ongoing, per module | See BUSINESS_RULES.md appendices A and B. Needs a Windows VM with KAcc. |
+| 2 | Build modules (order below) | ⬜ Not started | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
+| 3 | Run both systems side by side, then switch | ⬜ Not started | 1–2 month-ends | Compare totals at each month-end |
+
+**Phase 2 build order and estimates:**
+1. Data model and basic screens: products, customers, suppliers (2–4 wk)
+2. Inventory, sales and purchasing documents with posting rules (6–10 wk)
+3. Billing notes, customer and supplier payments (a new process; KAcc never recorded them),
+   withholding tax (4–6 wk)
+4. General ledger and financial statements: only if decided. KAcc's were never used (W1). (4–8 wk)
+5. Thai tax reports (2–4 wk)
+6. Print forms, only the 20–40 actually used (3–6 wk). Shortlist from the server's form dates:
+   see "Print forms shortlist" below. Rebuild spec for those 30 (about 16 layouts): [FORMS.md](FORMS.md)
+7. POS, repair service and time clock, only if used (2–4 wk each)
+
+## Done log
+
+- 2026-12-02: Extracted `KAcc9_ตัวลูก.rar` (611 files, 842 MB).
+- 2026-12-02: Identified the parts of KAcc without running it: Delphi programs, SQL Server
+  Compact, 93 modules in 10 areas, ~440 print forms, bundled remote-support tools.
+  Found that the database admin password is stored in plain text in `Config/Share.ini`.
+- 2026-12-02: Worked out the backup scrambling rule (key digits read right to left, shift per byte, TIS-620).
+- 2026-12-02: Built `importer/` (Python standard library only) and imported 1,739,227 rows from
+  58 tables into `data/asco.sqlite`.
+- 2026-12-02: Checks passing:
+  - row counts match `RECORDCOUNT` in all 58 tables
+  - 0 conversion issues
+  - sales invoice totals match their lines for **99.77%** (146,089 / 146,429)
+  - purchase invoice totals match their lines for **99.49%** (263,252 / 264,606)
+  - (W3 later raised these to 99.91% / 99.96% by adding the `DEDUCT` rule and matching purchases
+    on supplier too)
+- 2026-12-02: Wrote CLAUDE.md, TRACKER.md and ARCHITECTURE.md.
+- 2026-12-02: First rule test from historical data. "Stock on hand = opening + purchases − sales"
+  reproduces `ICMAS.QTYOH1` for 11,258 of 24,290 products (46%). The rest probably need returns,
+  adjustments, issue/receipt slips and stock counts. Conclusion: decompiling KAcc.exe isn't
+  needed for most rules; use data analysis + VM testing + staff interviews instead.
+- 2026-12-02: Stock reconciliation raised to **98.64%** (23,959 / 24,290 products match in both
+  ledgers) with `analysis/stock_recon.py`. Found:
+  - KAcc keeps two stock ledgers: `QTYOH1` for VAT documents and `QTYOH2` for non-VAT ones.
+  - `JOURMODE` 0 moves ledger 1, mode 2 moves ledger 2, and mode 1 moves both.
+  - Tested and rejected: header-level cancel flags, skipping purchase type 5, `WHNUMBER`,
+    `SERIAL`, `DONE`, line status. None of them improved the match.
+- 2026-12-02: Cost reconciliation with `analysis/cost_recon.py`. **KAcc has no real average
+  cost:** `COSTAVG` is a copy of `COSTNET` (95.5%); a moving average matches 4 of 271
+  products where the formulas disagree.
+  - `COSTLAST` = last purchase unit cost (97.0%); `DATELAST` = its date (99.0%).
+  - `DISCNT` = chained supplier discounts (99.96%).
+  - `COSTNET` = list cost × discount or last purchase cost (88.0%); the rest look like manual edits.
+  - Ordering purchases by entry instead of by bill date changes nothing.
+- 2026-12-02: Handover prepared: `HANDOVER.md` (Thai), `VM_TEST_PROTOCOL.md`, `SERVER_CHECKLIST.md`,
+  and `analysis/compare_backups.py` (fresh-backup comparison, plus `--details` for VM tests).
+- 2026-12-02: **Full data analysis W1–W12 done.** Results are in `BUSINESS_RULES.md`: 106 accepted
+  rules, re-runnable with `analysis/run_all.py`. Main findings:
+  - KAcc is used for invoicing and stock only. Accounting was never used, and no month was ever
+    closed.
+  - Proposed scope: ~38 modules to build, ~20 to ask staff about, ~30 to leave out.
+  - 85% of purchase bills are catch-all lump lines.
+  - Payments are not recorded in KAcc, so it can't give customer or supplier balances.
+  - A 25th-to-24th billing cycle runs through due dates, billing notes and booking dates.
+  - Withholding tax is deducted on supplier payments.
+  - Passwords are stored in plain text or unsalted.
+  - Purchase bill numbers repeat across suppliers, so purchases must be matched on supplier too.
+
+- 2026-12-02: **Server folder copy received** (`KAcc9.zip` → `KAcc9/`, 18,533 files, 4.6 GB; a copy of
+  `D:\KAcc9` on `KSS`). Read-only survey, nothing run. Found:
+  - KAcc runs on **SQL Server 2014**, database `ASCO`, reached through `KAcc9Server.exe` (HTTP, port 80).
+    **The live data isn't in the folder**, so the fresh backup and SQL queries are still needed.
+  - `PARTS9/Backup2` is an **older ASCO backup (2022-06-27)**. Imported to `data/asco_20220627.sqlite`
+    (761,879 rows, `verify_import.py` passes) and compared with 2025: BUSINESS_RULES.md section H.
+  - `compare_backups.py` now matches every table on its business key when KAcc has renumbered the
+    IDs (it renumbered all of them). `selling_price.py` no longer crashes on lines without `AMOUNT`.
+  - Print forms: new `analysis/forms_inventory.py`. 442 forms; 30 edited since 2023, 7 after the
+    2025 backup (shortlist below).
+  - The deployed `KAcc.exe` is build 64-08-24 (same as the PCs); 19 other builds are unused.
+  - `PARTS9/Picture` (15,543 photos) uses a different code set: only 653 of 24,280 products match.
+    Not a usable catalog.
+  - The old `.mdf` files (2017/2018) attached read-only in a local SQL Server container: **no stored
+    procedures, triggers, views or functions**; the same 58 tables as the backup, and the backup holds
+    every column. They're Kane's empty PARTS9 template. `CSHDLR_Data.MDF` is a carmakers' parts price list
+    (2002–2016), not KAcc data. BUSINESS_RULES.md section H.
+  - Security: plain-text `sa` and share passwords in 4 more INI files (+ `KQuery.ini`); **cracked
+    software** (Windows activation crack, patched webcam app) in `D:\KAcc9\Drivers`. Added to
+    SERVER_CHECKLIST step 0.
+  - **Print-form specs:** new `analysis/rtm_reader.py` (reads ReportBuilder `.rtm` files) and
+    `analysis/forms_spec.py`. All 882 server and client forms parse (0 errors; 6 text-format files and
+    2 empty ones skipped). [FORMS.md](FORMS.md) has the 30 shortlisted forms (about 16 layouts): paper,
+    every printed field with position, and the scripts. BUSINESS_RULES.md section F: Buddhist-era
+    dates, last-page totals, Thai-words amounts, VAT/non-VAT switch, and **returns print the original
+    invoice from `PO`/`DUEDATE`/`DEDUCT`** (answers W3's `DEDUCT` question; new checks in
+    `pricing_math.py`). The customers' **tax IDs aren't in the backup**.
+  - `KAcc9/สินค้า/*.xls` checked: **not supplier price lists** but stock-count sheets from January
+    2020, in a different code set (no `BCODE` matches, quantities match nothing). They don't explain
+    the 2,516 unexplained `COSTNET` values or the 331 stock differences (BUSINESS_RULES W5). The
+    planned `price_lists.py` wasn't built.
+
+## Remaining tasks
+
+### Phase 0 follow-ups
+- [ ] Collect a fresh backup and the SQL Server queries (`SERVER_CHECKLIST.md` steps 1 and 2a, for IT /
+      DevOps). The current backup is from 2025-09-18. The server folder copy doesn't contain live data.
+- [x] Which database KAcc uses: SQL Server 2014, database `ASCO`, via `KAcc9Server.exe` (server folder copy)
+- [x] Shared folder listing: from the server folder copy
+- [x] Compare an older backup with the current one: 2022-06-27 vs 2025-09-18 (BUSINESS_RULES.md section H)
+- [ ] IT: change `sa` password, remove cracked software from `D:\KAcc9\Drivers`, check port 80 (SERVER_CHECKLIST step 0)
+- [ ] Import the fresh backup and run `analysis/compare_backups.py --rules --columns`. Update
+      BUSINESS_RULES.md if any rule moved, or if history was edited or deleted.
+- [x] Stored procedures, triggers or extra tables: none in the 2018 database files (section H). The live
+      server queries only need to confirm nothing was added since
+- [x] Use the shared folder's file dates to shortlist the print forms still in use (`forms_inventory.py`)
+- [ ] Confirm the print-form shortlist with staff
+- [ ] Load into PostgreSQL once the stack is decided (use exact decimals for money)
+- [ ] Import the other tables: `ASCO/Config`, `Database/*.SDF` templates (if needed)
+- [x] `PAYSTAT` meaning worked out: `=` not billed, `%` on a billing note, `$` paid (W6)
+- [ ] Find out what `=DONE=` in `SIMAS.ADDR2` means (ask staff)
+- [ ] A small read-only web page to browse historical invoices (a quick win for staff)
+
+### Phase 1: business rules
+- [x] Data analysis W1–W12: usage and scope, numbering, arithmetic and VAT, prices, stock, cost,
+      catch-all codes, customers, suppliers, cheques, orders, periods, users (`BUSINESS_RULES.md`)
+- [ ] Ask staff, owner and accountant the questions in `BUSINESS_RULES.md` appendix B (30 questions)
+- [ ] Set up an isolated Windows VM with KAcc and a **copy** of the data, never the live server
+      (`VM_TEST_PROTOCOL.md` section 1; check the license first)
+- [x] "Snapshot and diff" tool: KAcc backup before and after one action, then
+      `compare_backups.py --details` (rows added, changed and deleted, names masked)
+- [ ] Run the VM tests T1–T5 (`VM_TEST_PROTOCOL.md`: numbering, rounding/cut-off,
+      proposed prices, stock count, cost fields), then mark the confirmed rules in BUSINESS_RULES.md
+- [ ] Confirm the proposed scope (W1) with staff, then mark ✂️ the modules that are dropped
+- [ ] Export the expected results from `analysis/` as language-neutral test data once the stack is chosen
+
+### Phase 2: build
+- [ ] Decide the stack and set up the repo, CI, database migrations and authentication
+- [ ] Build modules in the order above, each with tests from Phase 1
+- [ ] Rebuild the print forms staff really use, as PDFs (spec: FORMS.md, rules: BUSINESS_RULES F)
+- [ ] Thai tax reports in the Revenue Department format
+
+### Phase 3: parallel run and switch-over
+- [ ] Enter the same transactions in both systems for 1–2 month-ends
+- [ ] Compare trial balance, stock valuation and outstanding balances
+- [ ] Train staff, do a final data import, switch over, then make KAcc read-only
+
+## Print forms shortlist
+
+From `analysis/forms_inventory.py ../KAcc9/ASCO/Forms "../KAcc9_ตัวลูก/ASCO/Forms"`. A form's date is
+when it was last **edited**, not printed, so this is a starting list for staff to confirm. 442 forms in
+all; 412 were last edited before 2023 (most in 2003–2012, i.e. Kane's stock layouts).
+
+| Last edited | Form | Module |
+|---|---|---|
+| 2026-11-30 | รายการสินค้าข้อมูลทั่วไป มีจำนวนคงเหลือ | KACC-303 |
+| 2026-11-26 | ใบวางบิลลูกหนี้ | KACC-402 |
+| 2026-11-02 | ใบลดหนี้ขายเบส | KACC-101 |
+| 2026-08-05 | รายการสินค้าข้อมูลทั่วไป ราคาทุน | KACC-303 |
+| 2026-04-04 | ใบกำกับภาษีขาย_ASCO | KACC-101 |
+| 2025-11-14 | เช็คจ่าย | KACC-602 |
+| 2025-11-06 | ยอดซื้อรายเดือนแสดงรายการสินค้า เบส | KACC-205 |
+| 2025-08-22 | รายงานยอดขายแยกหมวดสินค้า1 | KACC-109 |
+| 2025-02-24 | ใบวางบิลลูกหนี้VATเบส | KACC-402 |
+| 2025-02-04 | รายงานยอดขายรายวัน-รวม | KACC-104 |
+| 2025-01-27 | ใบส่งสินค้า2 | KACC-101 |
+| 2024-12-07 | ใบส่งสินค้า | KACC-101 |
+| 2024-11-25 | ใบส่งสินค้าซุปเปอร์ชีพ | KACC-101 |
+| 2024-11-18 | รายการสินค้าข้อมูลทั่วไปราคาทุน | KACC-303 |
+| 2024-08-21 | ใบเสนอราคา | KACC-102 |
+| 2024-04-30 | ใบลดหนี้ขาย-ไม่มีภาษี2 | KACC-101 |
+| 2024-03-21 | ใบเสนอราคา เบส+VAT | KACC-102 |
+| 2024-01-05 | ใบขอซื้อ | KACC-202 |
+| 2023-08-15 | รายงานยอดขายแยกหมวดสินค้า | KACC-109 |
+| 2023-08-08 | ใบสำคัญจ่ายVB | KACC-503 |
+| 2023-07-13 | ประวัติราคาขาย | KACC-111 |
+| 2023-07-10 | รายงานยกเว้นภาษีขาย | KACC-110 |
+| 2023-07-10 | รายงานภาษีขาย2 | KACC-110 |
+| 2023-07-07 | รายงานภาษีซื้อเบส | KACC-210 |
+| 2023-07-07 | ยอดซื้อรายเดือนแสดงรายการสินค้าเบส | KACC-205 |
+| 2023-07-07 | ยอดซื้อรายเดือนแสดงรายการสินค้า | KACC-205 |
+| 2023-07-04 | ใบส่งคืนสินค้า | KACC-201 |
+| 2023-06-17 | รายการสินค้าข้อมูลทั่วไป | KACC-303 |
+| 2023-06-08 | ใบลดหนี้ขาย-B2 | KACC-101 |
+| 2023-05-26 | ใบลดหนี้ขายเบสNOVAT | KACC-101 |
+
+Spec for each of these forms: [FORMS.md](FORMS.md); the rules in them: BUSINESS_RULES.md section F.
+
+Notes: quotations (KACC-102), purchase requests (KACC-202) and cheques paid (KACC-602) have recently
+edited forms although W1 marks them "Ask staff". That's a hint they're still used. Forms ending in
+"เบส" are variants for one person or customer; ask whether they can be merged.
+
+## Open decisions
+
+| Decision | Options | Owner | Status |
+|---|---|---|---|
+| Who builds and maintains it | In-house developers with AI help / outside contractor | Company | Open |
+| Backend stack | TypeScript (NestJS/Next.js) / Python (FastAPI house standard) | Dev lead | Open |
+| Hosting | Cloud / office server | Company | Open |
+| Scope | W1 proposes ~38 modules to build, ~20 to ask about, ~30 to leave out (checklist below). Confirm, and pick the print forms | Staff interviews | Proposal ready |
+| e-Tax Invoice (Revenue Department) | Needed now / later / no | Accounting | Open |
+| Decompiling KAcc.exe | Allowed by the license? | Company / legal | Open, don't decompile until answered |
+| Itemised stock vs non-stock lines | 85% of purchase bills and ~30% of sales value use catch-all codes, not products (BUSINESS_RULES W5). Itemise everything, allow non-stock lines, or mix | Owner + accountant | **Open, decide early** |
+| Customer and supplier payments, opening balances | KAcc never records payments on non-VAT sales or purchases (BUSINESS_RULES W6/W7), so it can't give customer or supplier balances. Where are payments tracked today, and who provides the unpaid-invoice list at go-live? | Staff + accountant | Open |
+| Withholding tax | Payments deduct 3%/5% withholding (W7), but KAcc has no certificates or ภ.ง.ด.3/53. Build them, or keep with the accountant? | Accountant | Open |
+| Two stock figures (VAT / non-VAT) | KAcc keeps separate stock per VAT book (BUSINESS_RULES S). Keep or merge? | Accountant + owner | Open |
+| VAT invoice numbering | Gap-free series required; keep the `BV` working-day scheme or simplify (W2) | Accountant | Open |
+| Billing cut-off and period locking | 25th–24th cycle (W3/W6/W10); per-customer cut-off? Lock a month after the VAT return? | Accountant + staff | Open |
+| Roles and permissions | Five de facto roles today (W11); confirm and add finer rights | Owner | Open |
+| Printing | Tax invoices, delivery notes and credit notes print onto pre-printed continuous paper (dot matrix). Reproduce the positions (FORMS.md) or move to plain A4 (BUSINESS_RULES F) | Owner | Open |
+| Customer tax IDs | Printed on tax invoices but not in the KAcc backup (BUSINESS_RULES F). Find them on the server (SERVER_CHECKLIST query 3) or collect again | IT + staff | Open |
+| Costing method | KAcc has none (only last/list cost). Choose weighted average or FIFO for cost of goods sold and stock valuation | Accounting / auditor | Open |
+| Security | Change the database admin password on server `kss` (plain text in the INI files), plus the employee PINs (plain text) and shared login passwords (unsalted hashes); see BUSINESS_RULES W11 | IT | **Recommended now** |
+
+## Data issues and usage evidence
+
+- Data issues found in KAcc's data, with counts: `BUSINESS_RULES.md` appendix C.
+- Which modules are used, with rows per year, last use and users with access: `BUSINESS_RULES.md` W1
+  (this replaces the earlier "usage hints" table).
+
+## Feature checklist (from `Local.ini [Module]`)
+
+Status: ⬜ not started · 🔍 rules worked out · 🛠 building · ✅ matches KAcc · ✂️ dropped (unused)
+
+Scope (W1) is the **proposal** from the usage analysis: Build / Ask staff / Leave out / System (replaced
+by the new system's own settings and backup). Mark ✂️ only after staff confirm.
+
+### 1. Sales (ขาย)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-101 | Sales tax invoices (สมุดบันทึกใบกำกับภาษีขาย) | Build | 🔍 |
+| KACC-102 | Quotations (ใบเสนอราคา) | Ask staff | ⬜ |
+| KACC-103 | Sales orders (ใบสั่งขาย) | Leave out | ⬜ |
+| KACC-104 | Daily sales report | Build | ⬜ |
+| KACC-105 | Monthly sales report | Build | ⬜ |
+| KACC-106 | Sales by customer | Build | ⬜ |
+| KACC-107 | Sales by salesperson | Build | ⬜ |
+| KACC-108 | Sales by remark | Build | ⬜ |
+| KACC-109 | Sales by product category | Build | ⬜ |
+| KACC-110 | Sales VAT report (รายงานภาษีขาย) | Build | ⬜ |
+| KACC-111 | Selling price history | Build | ⬜ |
+| KACC-112 | POS: point-of-sale entry | Leave out | ⬜ |
+| KACC-113 | POS: daily sales report | Leave out | ⬜ |
+| KACC-114 | POS: monthly sales report | Leave out | ⬜ |
+| KACC-115 | POS: online sales report | Leave out | ⬜ |
+| KACC-116 | POS: issue tax invoice | Leave out | ⬜ |
+
+### 2. Purchasing (ซื้อ)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-201 | Purchase tax invoices (ใบกำกับภาษีซื้อ) | Build | 🔍 |
+| KACC-202 | Purchase quotations / requests (ใบเสนอซื้อ) | Ask staff | ⬜ |
+| KACC-203 | Purchase orders (ใบสั่งซื้อ) | Build | 🔍 |
+| KACC-204 | Daily purchases report | Build | ⬜ |
+| KACC-205 | Monthly purchases report | Build | ⬜ |
+| KACC-206 | Purchases by supplier | Build | ⬜ |
+| KACC-207 | Purchases by staff | Build | ⬜ |
+| KACC-208 | Purchases by remark | Build | ⬜ |
+| KACC-209 | Purchases by product category | Build | ⬜ |
+| KACC-210 | Purchase VAT report (รายงานภาษีซื้อ) | Build | ⬜ |
+| KACC-211 | Purchase price history | Build | ⬜ |
+
+### 3. Inventory (สินค้า)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-301 | Product categories | Build | ⬜ |
+| KACC-302 | Product master file | Build | 🔍 |
+| KACC-303 | Print product list | Build | ⬜ |
+| KACC-304 | Print price labels | Build | 🔍 |
+| KACC-305 | Stock issue slips (ใบเบิกสินค้า) | Leave out | ⬜ |
+| KACC-306 | Goods received slips (ใบรับสินค้า) | Leave out | ⬜ |
+| KACC-307 | Stock on hand report | Build | ⬜ |
+| KACC-308 | Products and raw materials report | Build | ⬜ |
+| KACC-309 | Reorder point report | Build | 🔍 |
+| KACC-310 | Stock count | Ask staff | ⬜ |
+| KACC-311 | Stock quantity adjustment | Ask staff | ⬜ |
+
+### 4. Receivables (ลูกหนี้)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-401 | Customer master file | Build | 🔍 |
+| KACC-402 | Customer billing notes (ใบวางบิล) | Build | 🔍 |
+| KACC-403 | Receipt vouchers (ใบสำคัญรับ) | Ask staff | ⬜ |
+| KACC-404 | Daily receipts report | Ask staff | ⬜ |
+| KACC-405 | Monthly receipts report | Ask staff | ⬜ |
+| KACC-406 | Outstanding receivables report | Build | ⬜ |
+| KACC-407 | Unpaid sales bills report | Build | ⬜ |
+| KACC-408 | Monthly receivables balance | Build | ⬜ |
+
+### 5. Payables (เจ้าหนี้)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-501 | Supplier master file | Build | 🔍 |
+| KACC-502 | Supplier billing notes | Ask staff | ⬜ |
+| KACC-503 | Payment vouchers (ใบสำคัญจ่าย) | Build | 🔍 |
+| KACC-504 | Daily payments report | Build | ⬜ |
+| KACC-505 | Payments summary | Build | ⬜ |
+| KACC-506 | Outstanding payables report | Ask staff | ⬜ |
+| KACC-507 | Unpaid purchase bills report | Ask staff | ⬜ |
+| KACC-508 | Monthly payables balance | Ask staff | ⬜ |
+
+### 6. Finance (การเงิน)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-601 | Cheques received register | Ask staff | ⬜ |
+| KACC-602 | Cheques paid register | Ask staff | ⬜ |
+| KACC-603 | Cheques on hand | Ask staff | ⬜ |
+| KACC-604 | Post-dated cheques paid | Ask staff | ⬜ |
+| KACC-605 | Bank deposits and withdrawals | Ask staff | ⬜ |
+| KACC-606 | Bank accounts | Ask staff | ⬜ |
+
+### 7. Accounting (บัญชี)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-701 | Cash receipts journal | Leave out | ⬜ |
+| KACC-702 | Cash payments journal | Leave out | ⬜ |
+| KACC-703 | Credit sales journal | Leave out | ⬜ |
+| KACC-704 | Credit purchases journal | Leave out | ⬜ |
+| KACC-705 | Expenses journal | Leave out | ⬜ |
+| KACC-706 | General journal | Leave out | ⬜ |
+| KACC-707 | General ledger | Leave out | ⬜ |
+| KACC-708 | Fixed asset register | Leave out | ⬜ |
+| KACC-709 | Depreciation | Leave out | ⬜ |
+| KACC-710 | Chart of accounts | Leave out | ⬜ |
+| KACC-711 | Opening balances | Leave out | ⬜ |
+| KACC-712 | Financial statement layouts | Leave out | ⬜ |
+| KACC-713 | Trial balance | Leave out | ⬜ |
+| KACC-714 | Adjusting entries | Leave out | ⬜ |
+| KACC-715 | Worksheet | Leave out | ⬜ |
+| KACC-716 | Financial statements | Leave out | ⬜ |
+
+### 8. Administration (ธุรการ)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-801 | Phone book | Build | ⬜ |
+| KACC-802 | Clock in | Ask staff | ⬜ |
+| KACC-803 | Clock out | Ask staff | ⬜ |
+| KACC-804 | Time clock report | Ask staff | ⬜ |
+| KACC-805 | Employee list | Build | ⬜ |
+| KACC-806 | User permissions | Build | ⬜ |
+| KACC-807 | Business information | System (replaced) | ⬜ |
+| KACC-808 | Month-end closing | Leave out | ⬜ |
+
+### 9. System (จัดการระบบ)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-901 | Backup | System (replaced) | ⬜ |
+| KACC-902 | Rebuild / re-sort data | System (replaced) | ⬜ |
+| KACC-903 | Restore | System (replaced) | ⬜ |
+| KACC-904 | Browse data files | System (replaced) | ⬜ |
+
+### 10. Repair service (ศูนย์บริการ)
+| Code | Module | Scope (W1) | Status |
+|---|---|---|---|
+| KACC-A01 | Repair intake tickets | Leave out | ⬜ |
+| KACC-A02 | Open repairs report | Leave out | ⬜ |
+| KACC-A03 | Repairs awaiting pickup | Leave out | ⬜ |
+| KACC-A04 | Repair results summary | Leave out | ⬜ |
+| KACC-A05 | Completed repairs summary | Leave out | ⬜ |
+
+**Total: 93 modules.** Proposed scope: Build 38 · Ask staff 20 · Leave out 30 · System 5. Rules worked out (🔍): 10. Done: 0.

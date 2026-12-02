@@ -1,0 +1,9 @@
+# Company data: never commit
+data/
+*.sqlite
+
+# Local clutter
+__pycache__/
+*.pyc
+.DS_Store
+*.new
