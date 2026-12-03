@@ -73,7 +73,9 @@ kaccount/
 ## 4. ติดตั้งและรันบน Windows
 
 1. ติดตั้ง **Python 3.10 ขึ้นไป** จาก python.org (ติ๊ก "Add to PATH")
-2. clone repo `kacc-web` แล้ว import จาก**สำเนา KAcc ที่คุณมีอยู่แล้ว** (ไฟล์ชุดเดียวกับที่ส่งมา)
+2. clone repo **`zentisian/a20`** (private ในองค์กร zentisian คุณมีสิทธิ์เข้าถึงอยู่แล้ว) เป็นโฟลเดอร์ชื่อ `kacc-web`:
+   `git clone git@github.com:zentisian/a20.git kacc-web` (repo ใช้รูปแบบ SHA-256 ต้องใช้ Git 2.42 ขึ้นไป)
+   แล้ว import จาก**สำเนา KAcc ที่คุณมีอยู่แล้ว** (ไฟล์ชุดเดียวกับที่ส่งมา)
    ไม่ต้องส่งฐานข้อมูลกลับไปมา ผล `verify_import.py` ควรได้ 1,739,227 แถวใน 58 ตาราง เท่ากับของเดิม
 3. เปิด command prompt:
 

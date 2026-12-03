@@ -106,8 +106,8 @@ _Last updated: 2026-12-02_
     the 2,516 unexplained `COSTNET` values or the 331 stock differences (BUSINESS_RULES W5). The
     planned `price_lists.py` wasn't built.
   - **Git repo:** private org repo `zentisian/a20` (branch `main`, **SHA-256** object format), first
-    commit 2026-12-02. `data/` and `*.sqlite` are git-ignored; give the DevOps friend access when work is
-    handed over. The earlier copies `padipat-sit/a2o` and `padipat-sit/kacc-web` were deleted on 2026-12-03.
+    commit 2026-12-02. `data/` and `*.sqlite` are git-ignored. The DevOps friend has access through the
+    `zentisian` organization. The earlier copies `padipat-sit/a2o` and `padipat-sit/kacc-web` were deleted on 2026-12-03.
 
 ## Remaining tasks
 
