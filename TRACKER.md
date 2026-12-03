@@ -107,8 +107,7 @@ _Last updated: 2026-12-02_
     planned `price_lists.py` wasn't built.
   - **Git repo:** private org repo `zentisian/a20` (branch `main`, **SHA-256** object format), first
     commit 2026-12-02. `data/` and `*.sqlite` are git-ignored; give the DevOps friend access when work is
-    handed over. Earlier copies in `padipat-sit/a2o` (SHA-256) and `padipat-sit/kacc-web` (SHA-1) are
-    superseded and can be deleted.
+    handed over. The earlier copies `padipat-sit/a2o` and `padipat-sit/kacc-web` were deleted on 2026-12-03.
 
 ## Remaining tasks
 
