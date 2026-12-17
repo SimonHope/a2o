@@ -17,6 +17,7 @@
   --warn: #7a4d00;
   --warn-soft: #fbf1dd;
   --shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  --arrow: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2356646a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m4 6 4 4 4-4'/></svg>");
   --side: #e3f0e8;
   --side-border: #c9dfd3;
   --side-hover: #d5e8dd;
@@ -44,6 +45,7 @@
     --warn: #ecc37a;
     --warn-soft: #352c1b;
     --shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+    --arrow: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a3b0b4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m4 6 4 4 4-4'/></svg>");
     --side: #1b2a25;
     --side-border: #2f443d;
     --side-hover: #243731;
@@ -93,7 +95,9 @@ input, select {
   border: 1px solid var(--control);
   border-radius: 8px;
 }
-input:disabled, select:disabled { color: var(--text); background: var(--bg); border-color: var(--border); opacity: 1; }
+/* Our own arrow: browsers put theirs right against the edge, whatever the padding. */
+select { appearance: none; padding-right: 2.5rem; text-overflow: ellipsis; background: var(--card) var(--arrow) no-repeat right 0.75rem center / 1rem; }
+input:disabled, select:disabled { color: var(--text); background-color: var(--bg); border-color: var(--border); opacity: 1; }
 [aria-invalid="true"] { border-color: var(--danger); }
 
 /* The menu: a column on the left, or behind a button on narrow screens. */
@@ -158,7 +162,10 @@ header .brand { padding: 0 0.5rem; }
 .history ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
 .title { margin-bottom: 1rem; }
 .title h1, .title .actions { margin: 0; }
-.users { display: grid; gap: 0.75rem; align-items: end; grid-template-columns: 1.2fr 1.4fr 1.6fr auto auto auto; }
+.users { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+.users label { flex: 1 1 11rem; min-width: 0; }
+.users label:has(select) { flex: 2 1 18rem; }
+.users .check { flex: none; }
 .password { font: 600 1.25rem ui-monospace, monospace; user-select: all; }
 
 .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
@@ -256,8 +263,8 @@ tr.sum td { font-weight: 600; background: var(--soft); color: var(--text); font-
   .lines .detail, .lines small { grid-column: 1 / -1; }
   .closing .totals { flex: 1 1 100%; }
   .columns { grid-template-columns: 1fr; gap: 1rem; }
-  .users { grid-template-columns: 1fr; align-items: start; }
   .search label { flex: 1 1 9rem; }
+  .search label:has(select) { flex-basis: auto; }  /* as wide as its longest choice */
 }
 
 @media print {
