@@ -14,17 +14,17 @@ HEAD = """ID INTEGER, JOURMODE TEXT, JOURTYPE TEXT, BILLTYPE TEXT, BILLDATE TEXT
     SALE TEXT, TERM INTEGER, DUEDATE TEXT, REMARKS TEXT, CANCELED TEXT, CASHED TEXT, RE TEXT"""
 LINE = """ID INTEGER, JOURTYPE TEXT, BILLDATE TEXT, BILLNO TEXT, LINE INTEGER, BCODE TEXT, DETAIL TEXT, QTY REAL, UI TEXT,
     PRICE REAL, XPRICE REAL, DISCNT1 REAL, DISCNT2 REAL, DISCNT3 REAL, DISCNT4 REAL, DISCNT5 REAL, AMOUNT REAL,
-    ACCTNO TEXT, CANCELED TEXT, MCODE TEXT, TAXIC TEXT"""
+    ACCTNO TEXT, CANCELED TEXT, MCODE TEXT, TAXIC TEXT, JOURMODE TEXT"""
 
 PRODUCT = """ID INTEGER, BCODE TEXT, DESCR TEXT, MCODE TEXT, XCODE TEXT, ACODE TEXT, MODEL TEXT, BRAND TEXT, VENDOR TEXT,
     UI1 TEXT, MAIN INTEGER, COSTSET1 REAL, DISCNT1 REAL, DISCNT2 REAL, DISCNT3 REAL, DISCNT4 REAL, DISCNT5 REAL,
-    COSTNET REAL, REMARKS TEXT, CANCELED TEXT, DATEUPDATE TEXT"""
+    COSTNET REAL, REMARKS TEXT, CANCELED TEXT, DATEUPDATE TEXT, QTYOH1 REAL, QTYOH2 REAL"""
 PARTY = """ID INTEGER, JOURMODE TEXT, ACCTNO TEXT, ACCTNAME TEXT, ADDR1 TEXT, ADDR2 TEXT, PHONE TEXT, MOBILE TEXT,
     FAX TEXT, CONTACT TEXT, EMAIL TEXT, TERM INTEGER, REMARKS TEXT, CANCELED TEXT"""
 
 
 def product(i, code, name, part_no=None, price=0.0, cost=0.0, day="2025-01-01", main=12):
-    return (i, code, name, part_no, None, "ผบ", "VIOS ", "NOK", None, "ชุด", main, price, 30.0, 5.0, None, 0.0, 0.0, cost, None, "N", day)
+    return (i, code, name, part_no, None, "ผบ", "VIOS ", "NOK", None, "ชุด", main, price, 30.0, 5.0, None, 0.0, 0.0, cost, None, "N", day, 5.0, 10.0)
 
 
 def party(i, code, name, mode="2", term=None):
@@ -36,7 +36,7 @@ def head(i, no, day, total, acct="C1", name="ร้านทดสอบ", mode=
 
 
 def line(i, no, day, n, amount, acct="C1"):
-    return (i, "SJ", day, no, n, f"P{n}", "อะไหล่ทดสอบ", 1.0, "ชิ้น", amount, 1.23, 30.0, 5.0, 0.0, None, None, amount, acct, "N", "04465", "N")
+    return (i, "SJ", day, no, n, f"P{n}", "อะไหล่ทดสอบ", 1.0, "ชิ้น", amount, 1.23, 30.0, 5.0, 0.0, None, None, amount, acct, "N", "04465", "N", "2")
 
 
 @pytest.fixture(scope="session")

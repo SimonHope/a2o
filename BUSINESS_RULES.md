@@ -99,8 +99,8 @@ each section and with `run_all.py --all`.
 | W3 | sales: DED = QTY x PRICE - AMOUNT | 99.97% | 462,331 / 462,451 |
 | W3 | sales: AFTERTAX = BEFORETAX + TAX | 100.00% | 144,460 / 144,460 |
 | W3 | sales: CASHAMT + CHKAMT + DUEAMT = AFTERTAX | 100.00% | 146,212 / 146,212 |
-| W3 | sales: credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE) | 97.27% | 131,109 / 134,794 |
-| W3 | sales: same, bills since 2023 | 99.74% | 63,220 / 63,386 |
+| W3 | sales: credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE; no RE: same day) | 97.24% | 131,076 / 134,794 |
+| W3 | sales: same, bills since 2023 | 99.75% | 63,229 / 63,386 |
 | W3 | sales: VAT excl.: TAX = round(BEFORETAX x VAT%, 2) | 99.99% | 9,200 / 9,201 |
 | W3 | sales: VAT incl.: BEFORETAX = round(AFTERTAX x 100/(100+VAT), 2) | 100.00% | 1,751 / 1,751 |
 | W3 | sales: VAT incl.: TAX = AFTERTAX - BEFORETAX | 100.00% | 1,751 / 1,751 |
@@ -117,7 +117,8 @@ each section and with `run_all.py --all`.
 | W3 | purchases: DED = QTY x PRICE - AMOUNT | 99.85% | 70,240 / 70,345 |
 | W3 | purchases: AFTERTAX = BEFORETAX + TAX | 100.00% | 251,125 / 251,125 |
 | W3 | purchases: CASHAMT + CHKAMT + DUEAMT = AFTERTAX | 99.97% | 262,092 / 262,158 |
-| W3 | purchases: DUEDATE = end of month(bill month + TERM/30, no billing cut-off) | 67.67% | 150,712 / 222,707 |
+| W3 | purchases: credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE; no RE: same day) | 88.88% | 197,945 / 222,706 |
+| W3 | purchases: same, bills since 2023 | 99.92% | 110,222 / 110,306 |
 | W3 | purchases: VAT excl.: TAX = round(BEFORETAX x VAT%, 2) | 99.97% | 10,811 / 10,814 |
 | W3 | purchases: VAT incl.: BEFORETAX = round(AFTERTAX x 100/(100+VAT), 2) | 99.99% | 11,032 / 11,033 |
 | W3 | purchases: VAT incl.: TAX = AFTERTAX - BEFORETAX | 99.99% | 11,032 / 11,033 |
@@ -588,14 +589,16 @@ CASHAMT + CHKAMT + DUEAMT = AFTERTAX
 
 ```
 DUEDATE = last day of the month that is (TERM ÷ 30) months after the bill month,
-          plus one more month when a sales bill is dated after the 24th
+          plus one more month when the bill is dated on or after the cut-off day in RE.
+          Without RE: the same day of the month, (TERM ÷ 30) months later.
 ```
 
 | Rule | Sales | Purchases |
 |---|---|---|
-| Month-end rule with the customer's own cut-off day (`RE`), credit bills | **97.27%** (131,109 / 134,794); since 2023 **99.74%** (63,220 / 63,386) | – |
+| This rule, credit bills | 97.24% (131,076 / 134,794) | 88.88% (197,945 / 222,706) |
+| This rule, credit bills since 2023 | **99.75%** (63,229 / 63,386) | **99.92%** (110,222 / 110,306) |
 | Month-end rule with one cut-off after the 24th | 93.42% (126,086 / 134,973) | 65.51% |
-| Month-end rule, no cut-off | 75.79% | **67.67%** |
+| Month-end rule, no cut-off | 75.79% | 67.67% |
 | BILLDATE + TERM days | 3.98% | 8.97% |
 
 - Most customers have `TERM = 120`, so a sale on 10 March is due on 31 July, and a sale on
@@ -605,11 +608,12 @@ DUEDATE = last day of the month that is (TERM ÷ 30) months after the bill month
   - **The cut-off day is per customer, and KAcc writes it on every bill in `SIMAS.RE`** (found
     2026-12-17): `ตัด25` = bills from the 25th on go to the next month, also `ตัด20`, `ตัด18`, `ตัด24`,
     `ตัด31`; `สิ้นเดือน` = no cut-off. Nearly every customer has one value (605 of 613 in 2025). It isn't
-    in `ARMAS`. A bill with neither `RE` nor `TERM` is due on its own date.
+    in `ARMAS`.
   - Without `RE`, days 20–24 look mixed. Fitting a cut-off for
     each customer reaches 95.8%, but that's partly overfitted.
-- **Purchase due dates** follow the month-end idea without a cut-off for two thirds of bills.
-  The rest look typed in from the supplier's invoice (W7).
+- **Purchases follow the same rule, with `PIMAS.RE` per supplier** (found 2026-12-17). They only looked
+  typed by hand, because a quarter of them have no `RE` and fall on the same day of a later month. Before
+  2023, bills without `RE` were less regular (29,281 of 53,403 match).
 - 96% of sales due dates are a month-end.
 
 ### What's left
@@ -895,6 +899,10 @@ Of the 2,690 products that match neither source:
 | Last purchase ex-VAT | 54 |
 | A purchase's gross price, before discount | 24 |
 | Nothing tested | 524 |
+
+**A purchase doesn't regularly overwrite `COSTNET`** (checked 2026-12-17). Of the products bought in 2025 whose
+last purchase cost differs from list × discount, `COSTNET` follows the list for 984, the purchase for 456, and
+neither for 977. So the new system shows the last purchase cost next to `COSTNET` and never replaces it.
 
 These look like manual edits. **To confirm on the VM:** save a product and post a purchase,
 and see when `COSTNET`, `COSTAVG` and `COSTLAST` change.
@@ -1587,7 +1595,7 @@ instructions and the expected results per test are in [VM_TEST_PROTOCOL.md](VM_T
 | 4 | How do you correct stock after a physical count? | W1 |
 | 5 | Is the accounting (ledger, financial statements) done in another program or by an outside accountant? | W1 |
 | 6 | Why are some numbers changed by hand (`.`, `ก`)? Do you delete wrong invoices or cancel them? | W2 |
-| 7 | ~~What is the billing cut-off day? Is it per customer?~~ Answered: per customer, in `SIMAS.RE` | W3 |
+| 7 | ~~What is the billing cut-off day? Is it per customer?~~ Answered: per customer, in `SIMAS.RE`; per supplier in `PIMAS.RE` | W3 |
 | 8 | ~~What does `DEDUCT` hold on a return?~~ Answered: the original invoice's value (F7) | W3 |
 | 9 | When you sell, does KAcc fill in last time's price and discounts for that customer, or do you type them? | W4 |
 | 10 | Are price levels 1–5 and the customer price level used at all? | W4 |
@@ -1639,13 +1647,13 @@ Owners and status are tracked in [TRACKER.md](TRACKER.md#open-decisions).
 
 | Decision | Why | Section |
 |---|---|---|
-| Itemise all purchases and sales, allow non-stock lines, or a mix | 85% of purchase bills and ~30% of sales value use catch-all codes | W5 |
+| ~~Itemise all purchases and sales, allow non-stock lines, or a mix~~ Decided 2026-12-17: both, per bill | 85% of purchase bills and ~30% of sales value use catch-all codes | W5 |
 | Keep two stock figures (VAT / non-VAT), or merge them | KAcc keeps separate VAT and non-VAT stock | S |
 | Costing method: weighted average or FIFO | KAcc has no real average cost | C |
 | Where customer/supplier payments are recorded, and who supplies opening balances | KAcc never recorded them | W6, W7 |
 | Build withholding tax (certificates, ภ.ง.ด.3/53) or leave it with the accountant | Supplier payments deduct 3%/5% | W7 |
 | VAT invoice numbering: keep the `BV` working-day scheme or use a plain gap-free series | Revenue Department rules; KAcc has gaps | W2 |
-| Billing cut-off day per customer (default 24th) | Drives billing, due dates and booking | W3, W6, W10 |
+| ~~Billing cut-off day~~ Settled: per customer and supplier, from `RE` | Drives billing, due dates and booking | W3, W6, W10 |
 | When a month is locked (after the VAT return?) | KAcc never locked anything | W10 |
 | Roles and permissions | Five de facto roles today, all-or-nothing rights | W11 |
 | Build customer price levels or not | Barely used (6%) | W4 |

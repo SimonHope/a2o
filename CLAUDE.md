@@ -41,6 +41,7 @@ kaccount/
     ├── app/                  the new system (FastAPI + PostgreSQL + React). How to run it: README.md
     │   ├── kacc_web/         main.py (API), auth.py, roles.py, masters.py (products, customers, suppliers), users.py,
     │   │                     sales.py + bill_math.py (sales bills, numbering, totals),
+    │   │                     purchases.py, orders.py, stock.py (stock is added up in SQL: migrations/004),
     │   │                     audit.py, load_history.py (SQLite → PostgreSQL), load_masters.py, migrations/*.sql
     │   ├── tests/            pytest on made-up bills, in a separate database
     │   └── web/              React pages (Vite)
@@ -103,7 +104,7 @@ uv run --env-file .env python -m kacc_web.load_masters   # then products, custom
 - **Catch-all codes `12099999` (ของโป้ว) and `03050001` (ของ BGF)** carry 85% of purchase bills as one
   lump line, and ~30% of sales value as free text. Stock and cost only cover coded products (W5).
 - **A 25th-to-24th cycle** drives due dates, billing notes and `JOURDATE` (the booking date, not the
-  entry date). The cut-off day is per customer and only written on the bills, in `SIMAS.RE` (`ตัด25`, `สิ้นเดือน`). Payments are **not** recorded in KAcc, so it has no usable customer or supplier
+  entry date). The cut-off day is per customer and only written on the bills, in `SIMAS.RE` (`ตัด25`, `สิ้นเดือน`); per supplier in `PIMAS.RE`. Payments are **not** recorded in KAcc, so it has no usable customer or supplier
   balances (W3, W6, W7, W10).
 - **KAcc's accounting area was never used:** no ledger, no closed month, no posted document (W1, W10).
 - Main tables: `SIMAS/SIDET` sales invoices, `PIMAS/PIDET` purchase invoices, `ICMAS` products,

@@ -181,6 +181,14 @@ def take_number(con, series: str, day: date) -> str:
     return f"{stem}{last + 1:0{digits}}"
 
 
+def products_of(con, lines: list[LineIn]) -> dict[int, dict[str, Any]]:
+    ids = {x.product_id for x in lines if x.product_id}
+    products = {p["id"]: p for p in con.execute("SELECT id, code, cost FROM products WHERE id = ANY (%s)", (list(ids),))}
+    if len(products) != len(ids):
+        raise HTTPException(400, "ไม่พบสินค้าบางรายการ กรุณาเลือกสินค้าใหม่")
+    return products
+
+
 @router.post("", status_code=201)
 def create_sale(body: SaleIn, user: Editor) -> dict[str, int]:
     with pool.connection() as con:
@@ -204,11 +212,7 @@ def create_sale(body: SaleIn, user: Editor) -> dict[str, int]:
             series = body.series
             if series not in SERIES or SERIES[series].vat != customer["vat"]:
                 raise HTTPException(400, "เล่มเอกสารนี้ใช้กับลูกค้ารายนี้ไม่ได้ (บิล VAT หรือไม่มี VAT ไม่ตรงกัน)")
-        ids = [x.product_id for x in body.lines if x.product_id]
-        products = {p["id"]: p for p in con.execute("SELECT id, code, cost FROM products WHERE id = ANY (%s)", (ids,))}
-        if len(products) != len(set(ids)):
-            raise HTTPException(400, "ไม่พบสินค้าบางรายการ กรุณาเลือกสินค้าใหม่")
-
+        products = products_of(con, body.lines)
         values = {
             "request_key": body.request_key, "number": take_number(con, series, body.bill_date),
             "is_return": bool(original), "bill_date": body.bill_date, "cash": body.cash,
@@ -264,29 +268,44 @@ def find_products(_: Editor, q: Annotated[str, Query(max_length=100)] = "") -> l
         ).fetchall()
 
 
+# kind: KAcc's lines, our lines, our bills, the party's table, the link to the bill and to the party, discounts per line
+PRICES = {
+    "sales": ("kacc9.sidet", "sale_lines", "sales", "customers", "sale_id", "customer_id", 4),
+    "purchases": ("kacc9.pidet", "purchase_lines", "purchases", "suppliers", "purchase_id", "supplier_id", 5),
+}
+
+
+def last_price(con, kind: str, party_id: int, product_id: int, includes_vat: bool) -> dict[str, Any] | None:
+    """The last price and discounts with this customer or supplier, else the last ones with anyone
+    (BUSINESS_RULES.md W4). Only bills whose prices treat VAT the same way count."""
+    old_lines, lines, bills, parties, bill_key, party_key, discounts = PRICES[kind]
+    row = con.execute(
+        f"""SELECT price, discounts, day, number, mine FROM (
+             SELECT d.price, array_remove(ARRAY[{', '.join(f'd.discnt{i + 1}' for i in range(discounts))}], 0) AS discounts,
+                    d.billdate AS day, d.billno AS number, coalesce(d.acctno = c.code, false) AS mine, d.id
+             FROM {old_lines} d, products p, {parties} c
+             WHERE p.id = %(product)s AND c.id = %(party)s AND d.bcode = p.code AND d.taxic = %(taxic)s
+               AND d.price > 0 AND d.qty > 0 AND coalesce(d.canceled, 'N') <> 'Y'
+             UNION ALL
+             SELECT l.price, l.discounts, s.bill_date, s.number, s.{party_key} = %(party)s, s.id
+             FROM {lines} l JOIN {bills} s ON s.id = l.{bill_key}
+             WHERE l.product_id = %(product)s AND s.includes_vat = %(includes_vat)s AND NOT s.is_return
+               AND s.canceled_at IS NULL AND l.price > 0 AND l.qty > 0) x
+           ORDER BY mine DESC, day DESC, id DESC LIMIT 1""",
+        {"product": product_id, "party": party_id, "includes_vat": includes_vat, "taxic": "Y" if includes_vat else "N"},
+    ).fetchone()
+    if row:
+        row["discounts"] = [d for d in row["discounts"] if d is not None]
+        row["source"] = "party" if row.pop("mine") else "anyone"
+    return row
+
+
 @router.get("/price")
 def propose_price(_: Editor, customer_id: int, product_id: int, includes_vat: bool = False) -> dict[str, Any]:
-    """This customer's last price and discounts, else the last ones given to anyone, else the list price
-    (BUSINESS_RULES.md W4). Only bills whose prices treat VAT the same way count."""
     with pool.connection() as con:
-        row = con.execute(
-            """SELECT price, discounts, day, number, mine FROM (
-                 SELECT d.price, array_remove(ARRAY[d.discnt1, d.discnt2, d.discnt3, d.discnt4], 0) AS discounts,
-                        d.billdate AS day, d.billno AS number, coalesce(d.acctno = c.code, false) AS mine, d.id
-                 FROM kacc9.sidet d, products p, customers c
-                 WHERE p.id = %(product)s AND c.id = %(customer)s AND d.bcode = p.code AND d.taxic = %(taxic)s
-                   AND d.price > 0 AND d.qty > 0 AND coalesce(d.canceled, 'N') <> 'Y'
-                 UNION ALL
-                 SELECT l.price, l.discounts, s.bill_date, s.number, s.customer_id = %(customer)s, s.id
-                 FROM sale_lines l JOIN sales s ON s.id = l.sale_id
-                 WHERE l.product_id = %(product)s AND s.includes_vat = %(includes_vat)s AND NOT s.is_return
-                   AND s.canceled_at IS NULL AND l.price > 0 AND l.qty > 0) x
-               ORDER BY mine DESC, day DESC, id DESC LIMIT 1""",
-            {"product": product_id, "customer": customer_id, "includes_vat": includes_vat, "taxic": "Y" if includes_vat else "N"},
-        ).fetchone()
+        row = last_price(con, "sales", customer_id, product_id, includes_vat)
         if row:
-            row["discounts"] = [d for d in row["discounts"] if d is not None]
-            return row | {"source": "customer" if row.pop("mine") else "anyone"}
+            return row
         product = con.execute("SELECT list_price FROM products WHERE id = %s", (product_id,)).fetchone()
     return {"price": product and product["list_price"], "discounts": [], "source": "list"}
 

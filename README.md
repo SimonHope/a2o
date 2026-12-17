@@ -5,8 +5,9 @@ phases and estimates, is in the assessment that started this project.
 
 ## The web app (`app/`)
 
-Phases A to C: sign in, search KAcc's old bills, edit products, customers, suppliers and categories, and make,
-print, cancel and return sales bills, with roles and a change history. FastAPI + PostgreSQL
+Phases A to D: sign in, search KAcc's old bills, edit products, customers, suppliers and categories, make,
+print, cancel and return sales bills, enter purchase bills and orders, and follow stock, with roles and a
+change history. FastAPI + PostgreSQL
 behind a React page. Needs Docker (with compose and buildx) and [uv](https://docs.astral.sh/uv/).
 Run everything from `app/`:
 
@@ -23,7 +24,7 @@ uv run --env-file .env python -m kacc_web.users add <username> "<display name>"
 - `load_history` replaces the old bills with the ones in the given file (use it for a fresh backup too).
   It compares row counts and the exact sum of every number column with SQLite before it switches over.
   Accounts are kept.
-- `load_masters` copies products, customers, suppliers and categories from that history into the editable
+- `load_masters` copies products with their stock, customers, suppliers and categories from that history into the editable
   tables. Run it after every `load_history`. It stops if someone edited records here since the last run;
   `--overwrite` puts KAcc's values back. It refuses to run once `TRIAL` (in `kacc_web/__init__.py`) is `False`.
 - **Bills made here are trial bills until the switch-over.** Their numbers continue from the loaded backup, so KAcc

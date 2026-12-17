@@ -1,28 +1,18 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { api, useApi } from "./api";
 import { num, thaiDate } from "./format";
+import { type DraftLine, lineBody, LineList, plain, type Product, today, trimZeros, useRows, useTotals, useUnsaved } from "./Lines";
 import { Picker } from "./Picker";
 
 type Customer = { id: number; code: string; name: string; vat: boolean; tax_id: string; term_days: number; cutoff_day: number | null; active: boolean };
 type Defaults = { customer: Customer; choices: string[]; series: string; includes_vat: boolean; salesperson: string; cash: boolean };
-type DraftLine = { product_id: number | null; part_no: string; detail: string; unit: string; qty: string; price: string; discounts: string[] };
 type Draft = Defaults & { number: string; rate: string | number; deduct: string; po: string; lines: DraftLine[] };
-type Product = { id: number; code: string; part_no: string; unit: string; detail: string };
-type Price = { price: string | null; discounts: string[]; source: "customer" | "anyone" | "list"; day?: string; number?: string };
-type Totals = { amounts: string[]; before_tax: string; tax: string; total: string; rate: string | number; due_date: string | null };
-
-type Row = { key: number; product_id: number | null; detail: string; part_no: string; unit: string; qty: string; price: string; discounts: string; hint?: string };
+type Price = { price: string | null; discounts: string[]; source: "party" | "anyone" | "list"; day?: string; number?: string };
 type Head = { series: string; bill_date: string; due_date: string; includes_vat: boolean; cash: boolean; rate: string; deduct: string; salesperson: string; po: string; remarks: string };
 
 const SERIES: Record<string, string> = { BN: "BN", CBN: "CBN (เงินสด)", PBN: "PBN", BV: "BV", CV: "CV" };
-const SOURCE = { customer: "ราคาล่าสุดของลูกค้านี้", anyone: "ราคาล่าสุดที่ขายให้รายอื่น", list: "ราคาตั้ง" };
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
-const plain = (text: string) => text.replaceAll(",", "").trim() || "0";
-/** "30+5" or KAcc's "30,5%" */
-const steps = (text: string) => text.replaceAll("%", "").split(/[+,\s]+/).filter(Boolean);
-const trimZeros = (value: string | null) => (value?.includes(".") ? value.replace(/\.?0+$/, "") : value ?? "");
-let nextKey = 1;
+const SOURCE = { party: "ราคาล่าสุดของลูกค้านี้", anyone: "ราคาล่าสุดที่ขายให้รายอื่น", list: "ราคาตั้ง" };
 
 export function SaleForm({ trial }: { trial: boolean }) {
   const [params] = useSearchParams();
@@ -76,17 +66,10 @@ function Editor({ defaults, draft, isReturn, onChangeCustomer }: { defaults: Def
     po: draft && !isReturn ? draft.po : "",
     remarks: "",
   });
-  const [rows, setRows] = useState<Row[]>(() =>
-    (draft?.lines ?? []).map((l) => ({
-      ...l, key: nextKey++, qty: trimZeros(l.qty), price: trimZeros(l.price), discounts: l.discounts.map(trimZeros).join("+"),
-    })),
-  );
-  const [totals, setTotals] = useState<Totals>();
-  const [problem, setProblem] = useState("");
+  const lines = useRows(draft?.lines);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  const focusRow = useRef<number>(undefined);
 
   const body = {
     customer_id: customer.id,
@@ -97,51 +80,16 @@ function Editor({ defaults, draft, isReturn, onChangeCustomer }: { defaults: Def
     rate: plain(head.rate),
     deduct: plain(head.deduct),
     original_no: isReturn ? draft!.number : "",
-    lines: rows.map((r) => ({
-      product_id: r.product_id, detail: r.detail, part_no: r.part_no, unit: r.unit, qty: plain(r.qty), price: plain(r.price), discounts: steps(r.discounts),
-    })),
+    lines: lineBody(lines.rows),
   };
-  // The server does all the arithmetic, so the screen can't differ from the saved bill.
-  const asked = JSON.stringify(body);
-  useEffect(() => {
-    if (!rows.length) return setTotals(undefined);
-    const abort = new AbortController();
-    const timer = setTimeout(() => {
-      api<Totals>("/api/sales/calculate", { body, signal: abort.signal }).then(
-        (t) => { setTotals(t); setProblem(""); },
-        (e: Error) => { if (!abort.signal.aborted) { setTotals(undefined); setProblem(e.message); } },
-      );
-    }, 250);
-    return () => { clearTimeout(timer); abort.abort(); };
-  }, [asked]);
-
-  useEffect(() => {
-    if (!rows.length) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [rows.length > 0]);
+  const { totals, problem } = useTotals("/api/sales/calculate", body, lines.rows.length > 0);
+  useUnsaved(lines.rows.length > 0);
 
   const set = (change: Partial<Head>) => setHead((h) => ({ ...h, ...change }));
-  const setRow = (key: number, change: Partial<Row>) => setRows((all) => all.map((r) => (r.key === key ? { ...r, ...change } : r)));
-  const addRow = (row: Partial<Row>) => {
-    const key = nextKey++;
-    focusRow.current = key;
-    setRows((all) => [...all, { key, product_id: null, detail: "", part_no: "", unit: "", qty: "1", price: "", discounts: "", ...row }]);
-    return key;
-  };
-  const addProduct = async (p: Product) => {
-    const key = addRow({ product_id: p.id, detail: p.detail, part_no: p.part_no, unit: p.unit });
-    try {
-      const found = await api<Price>(`/api/sales/price?customer_id=${customer.id}&product_id=${p.id}&includes_vat=${head.includes_vat}`);
-      const hint = found.price === null ? "ไม่มีราคาเดิม" : `${SOURCE[found.source]}${found.day ? ` ${thaiDate(found.day)} (${found.number})` : ""}`;
-      // Don't replace what was typed while the price was on its way.
-      setRows((all) => all.map((r) => r.key !== key ? r
-        : r.price || r.discounts ? { ...r, hint } : { ...r, hint, price: trimZeros(found.price), discounts: found.discounts.map(trimZeros).join("+") }));
-    } catch (e) {
-      setRow(key, { hint: (e as Error).message });
-    }
-  };
+  const addProduct = (p: Product) => lines.addProduct<Price>(
+    p, `/api/sales/price?customer_id=${customer.id}&product_id=${p.id}&includes_vat=${head.includes_vat}`,
+    (found) => found.price === null ? "ไม่มีราคาเดิม" : `${SOURCE[found.source]}${found.day ? ` ${thaiDate(found.day)} (${found.number})` : ""}`,
+  );
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -164,7 +112,7 @@ function Editor({ defaults, draft, isReturn, onChangeCustomer }: { defaults: Def
       <section className="card">
         <div className="title">
           <h2 className="customer">{customer.name} <span className="code">{customer.code}</span> <span className="tag">{customer.vat ? "VAT" : "ไม่มี VAT"}</span></h2>
-          {onChangeCustomer && <button type="button" className="quiet" onClick={() => (!rows.length || confirm("เปลี่ยนลูกค้าแล้วรายการที่พิมพ์ไว้จะหายไป เปลี่ยนเลยไหม")) && onChangeCustomer()}>เปลี่ยนลูกค้า</button>}
+          {onChangeCustomer && <button type="button" className="quiet" onClick={() => (!lines.rows.length || confirm("เปลี่ยนลูกค้าแล้วรายการที่พิมพ์ไว้จะหายไป เปลี่ยนเลยไหม")) && onChangeCustomer()}>เปลี่ยนลูกค้า</button>}
         </div>
         {customer.vat && !customer.tax_id && <p className="notice">ลูกค้ารายนี้ยังไม่มีเลขผู้เสียภาษี ใบกำกับภาษีจะพิมพ์ช่องนี้ว่าง เพิ่มได้ที่หน้าลูกค้า</p>}
         {isReturn && <p>อ้างอิงบิลเดิม <strong>{draft!.number}</strong> เหลือไว้เฉพาะรายการและจำนวนที่รับคืน</p>}
@@ -198,29 +146,7 @@ function Editor({ defaults, draft, isReturn, onChangeCustomer }: { defaults: Def
         </div>
       </section>
 
-      {rows.length > 0 && (
-        <ol className="lines">
-          {rows.map((r, i) => (
-            <li key={r.key} className="card">
-              <label className="detail">รายการที่ {i + 1}
-                <input required maxLength={100} value={r.detail} onChange={(e) => setRow(r.key, { detail: e.target.value })} />
-              </label>
-              <label>เบอร์<input maxLength={40} value={r.part_no} onChange={(e) => setRow(r.key, { part_no: e.target.value })} /></label>
-              <label>จำนวน
-                <input inputMode="decimal" required value={r.qty} onChange={(e) => setRow(r.key, { qty: e.target.value })}
-                  ref={(input) => { if (input && focusRow.current === r.key) { focusRow.current = undefined; input.focus(); input.select(); } }}
-                  onKeyDown={(e) => { if (e.key === "Enter") picker.current?.focus(); }} />
-              </label>
-              <label>หน่วย<input maxLength={20} value={r.unit} onChange={(e) => setRow(r.key, { unit: e.target.value })} /></label>
-              <label>ราคา<input inputMode="decimal" value={r.price} onChange={(e) => setRow(r.key, { price: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") picker.current?.focus(); }} /></label>
-              <label>ส่วนลด %<input placeholder="30+5" value={r.discounts} onChange={(e) => setRow(r.key, { discounts: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") picker.current?.focus(); }} /></label>
-              <div className="num amount"><span>จำนวนเงิน</span><strong>{totals?.amounts[i] !== undefined ? num(totals.amounts[i]!) : "–"}</strong></div>
-              <button type="button" className="quiet" onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))} aria-label={`ลบรายการที่ ${i + 1}`}>ลบ</button>
-              {r.hint && <small className="muted">{r.hint}</small>}
-            </li>
-          ))}
-        </ol>
-      )}
+      <LineList lines={lines} amounts={totals?.amounts} picker={picker} />
       {!isReturn && (
         <div className="card">
           <Picker<Product>
@@ -229,7 +155,7 @@ function Editor({ defaults, draft, isReturn, onChangeCustomer }: { defaults: Def
             rows={(data) => data as Product[]}
             show={(p) => ({ key: p.id, title: p.detail, note: `${p.part_no} ${p.code}` })}
             onPick={addProduct}
-            onText={(detail) => addRow({ detail })}
+            onText={(detail) => lines.add({ detail })}
             inputRef={picker}
             autoFocus={!draft}
           />

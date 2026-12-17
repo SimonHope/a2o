@@ -20,11 +20,10 @@ Header
                                       TAX = AFTERTAX - BEFORETAX
   payment split: CASHAMT + CHKAMT + DUEAMT = AFTERTAX
   DUEDATE  = last day of the month TERM/30 months after the bill month, plus
-             one month when a sales bill is dated on or after the customer's
-             cut-off day. KAcc writes that day on the bill in RE: "ตัด25",
-             "ตัด20", or "สิ้นเดือน" (no cut-off). With neither RE nor TERM the
-             bill is due on its own date. Purchases: no cut-off, and many are
-             typed by hand.
+             one month when the bill is dated on or after the customer's or
+             supplier's cut-off day. KAcc writes that day on the bill in RE:
+             "ตัด25", "ตัด20", or "สิ้นเดือน" (no cut-off). Without RE it is the
+             same day of the month, TERM/30 months later.
 """
 from __future__ import annotations
 
@@ -54,8 +53,9 @@ def due_month_end(bill: date, term: int, cutoff: int) -> date:
 
 def due_by_round(bill: date, term: int, re_text: str) -> date:
     """The due date with the cut-off day KAcc wrote on the bill."""
-    if not re_text and not term:
-        return bill
+    if not re_text:
+        end = due_month_end(bill, term, 31)
+        return end.replace(day=min(bill.day, end.day))
     m = re.fullmatch(r"ตัด\s*(\d+)", re_text)
     return due_month_end(bill, term, int(m[1]) - 1 if m and int(m[1]) else 31)
 
@@ -107,7 +107,7 @@ def header_tests(con, side: str):
         f"""SELECT JOURTYPE, BILLNO, {acct}, BILLTYPE, TAXIC, coalesce(VAT,0), coalesce(DISCOUNT,0), coalesce(DEDUCT,0),
                    BEFORETAX, TAX, AFTERTAX, CASHAMT, CHKAMT, DUEAMT, BILLDATE, TERM, DUEDATE,
                    coalesce(CANCELED,'N'), trim(coalesce(PO,'')), coalesce(EXEMPT,0),
-                   {"trim(coalesce(RE,''))" if side == "sales" else "''"}, {"CASHED" if side == "sales" else "'N'"}
+                   trim(coalesce(RE,'')), CASHED
             FROM {mas}"""
     ).fetchall()
     # Original bills a return can point to (its PO field), by (BILLNO, ACCTNO for purchases)
@@ -180,15 +180,15 @@ def header_tests(con, side: str):
             B, t = date.fromisoformat(bdate), int(term)
             hit("DUEDATE = BILLDATE + TERM days [rejected]",
                 (B + timedelta(days=t)).isoformat() == duedate, (no, bdate, term, duedate))
-            if side == "sales" and btype == "1" and cashed != "Y":
+            if btype == "1" and cashed != "Y":
                 for since in ("", "2023-01-01"):
                     if bdate >= since:
-                        hit("credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE)"
+                        hit("credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE; no RE: same day)"
                             + (", since 2023" if since else ""),
                             due_by_round(B, t, re_text).isoformat() == duedate, (no, bdate, term, re_text, duedate))
             for cut in (24, 31):
                 label = "+1 if after the 24th" if cut == 24 else "no billing cut-off"
-                rej = "" if (side, cut) == ("purchases", 31) else " [rejected]"
+                rej = " [rejected]"
                 hit(f"DUEDATE = end of month(bill month + TERM/30, {label}){rej}",
                     due_month_end(B, t, cut).isoformat() == duedate, (no, bdate, term, duedate))
     return c, examples

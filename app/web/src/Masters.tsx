@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, useApi, useSubmit, type User } from "./api";
 import { num, thaiTime } from "./format";
 import { Pager } from "./Pager";
+import { Stock } from "./Stock";
 
 type Value = string | number | boolean | null;
 type Row = Record<string, Value> & { id: number; version: number; code: string; name: string; active: boolean };
@@ -12,21 +13,22 @@ type Change = { at: string; by: string | null; action: string; changes: Record<s
 type Field = {
   name: string;
   label: string;
-  type?: "money" | "percent" | "days" | "check" | "category";
+  type?: "money" | "quantity" | "percent" | "days" | "check" | "category";
   /** What an empty box means. Text boxes just stay empty. */
   empty?: null | "0";
   required?: boolean;
   wide?: boolean;
   hint?: string;
 };
-type Master = { title: string; noun: string; search: string; fields: Field[]; columns: string[] };
+/** `shown` is only in the list: the server works it out. */
+type Master = { title: string; noun: string; search: string; fields: Field[]; columns: string[]; shown?: Field[] };
 
 const ACTIVE: Field = { name: "active", label: "ใช้งานอยู่", type: "check" };
 const identity = (noun: string): Field[] => [
   { name: "code", label: `รหัส${noun}`, required: true, hint: "ตั้งแล้วเปลี่ยนไม่ได้" },
   { name: "name", label: `ชื่อ${noun}`, required: true, wide: true },
 ];
-const party = (title: string, more: Field[] = []): Master => ({
+const party = (title: string): Master => ({
   title,
   noun: title,
   search: "รหัส ชื่อ เบอร์โทร หรือเลขผู้เสียภาษี",
@@ -43,7 +45,7 @@ const party = (title: string, more: Field[] = []): Master => ({
     { name: "email", label: "อีเมล" },
     { name: "contact", label: "ผู้ติดต่อ" },
     { name: "term_days", label: "เครดิต (วัน)", type: "days", empty: "0" },
-    ...more,
+    { name: "cutoff_day", label: "วันตัดรอบบิล", type: "days", empty: null, hint: "25 = บิลตั้งแต่วันที่ 25 ไปรอบหน้า, 0 = สิ้นเดือน, ว่าง = ไม่มีรอบ นับจากวันที่บิล" },
     { name: "remarks", label: "หมายเหตุ", wide: true },
     { name: "vat", label: "ออกบิล VAT", type: "check" },
     ACTIVE,
@@ -56,6 +58,7 @@ export const MASTERS = {
     noun: "สินค้า",
     search: "รหัส เบอร์โรงงาน ชื่อ รุ่น หรือยี่ห้อ",
     columns: ["code", "name", "part_no", "model", "brand", "unit", "list_price", "cost"],
+    shown: [{ name: "stock_vat", label: "สต็อก VAT", type: "quantity" }, { name: "stock_nonvat", label: "สต็อกไม่มี VAT", type: "quantity" }],
     fields: [
       ...identity("สินค้า"),
       { name: "part_no", label: "เบอร์โรงงาน" },
@@ -80,21 +83,19 @@ export const MASTERS = {
     columns: ["code", "name"],
     fields: [...identity("หมวด"), ACTIVE],
   },
-  customers: party("ลูกค้า", [
-    { name: "cutoff_day", label: "วันตัดรอบบิล", type: "days", empty: null, hint: "25 = บิลตั้งแต่วันที่ 25 ไปรอบหน้า, 0 = สิ้นเดือน, ว่าง = ครบกำหนดวันที่ออกบิล" },
-  ]),
+  customers: party("ลูกค้า"),
   suppliers: party("ผู้ขาย"),
 } satisfies Record<string, Master>;
 
 type Props = { kind: keyof typeof MASTERS; user: User };
-const isNumber = (f: Field) => f.type === "money" || f.type === "percent" || f.type === "days";
+const isNumber = (f: Field) => f.type === "money" || f.type === "percent" || f.type === "days" || f.type === "quantity";
 
 export function MasterList({ kind, user }: Props) {
   const canEdit = user.can_edit.includes(kind);
   const master: Master = MASTERS[kind];
   const [params, setParams] = useSearchParams();
   const { data, error, loading } = useApi<List>(`/api/${kind}?${params}`);
-  const columns = master.columns.map((name) => master.fields.find((f) => f.name === name)!);
+  const columns = [...master.columns.map((name) => master.fields.find((f) => f.name === name)!), ...(master.shown ?? [])];
 
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -106,7 +107,7 @@ export function MasterList({ kind, user }: Props) {
     if (f.name === "code") return <Link to={`/${kind}/${row.id}`}>{row.code}</Link>;
     if (f.name === "name") return <>{row.name}{!row.active && <> <span className="tag danger">เลิกใช้</span></>}</>;
     if (f.type === "check") return value ? <span className="tag">{f.label}</span> : null;
-    return f.type === "money" ? num(value as string | null, "price") : value;
+    return f.type === "money" ? num(value as string | null, "price") : f.type === "quantity" ? num(value as string, "quantity") : value;
   };
 
   return (
@@ -252,6 +253,7 @@ export function MasterPage({ kind, user }: Props) {
           )}
         </form>
       )}
+      {kind === "products" && record && <Stock id={record.id} canCount={canEdit} />}
       {data && data.history.length > 0 && (
         <section className="card">
           <h2>ประวัติการแก้ไข</h2>

@@ -77,6 +77,7 @@ class Party(Record):
     contact: Text = ""
     email: Text = ""
     term_days: int = Field(0, ge=0, le=3650)
+    cutoff_day: int | None = Field(None, ge=0, le=31)
     remarks: Text = ""
 
     @field_validator("tax_id")
@@ -86,10 +87,6 @@ class Party(Record):
         if digits and not valid_tax_id(digits):
             raise ValueError("เลขผู้เสียภาษีไม่ถูกต้อง ต้องเป็นตัวเลข 13 หลัก กรุณาตรวจอีกครั้ง")
         return digits
-
-
-class Customer(Party):
-    cutoff_day: int | None = Field(None, ge=0, le=31)
 
 
 def net_cost(list_price: Decimal, *discounts: Decimal) -> Decimal:
@@ -114,7 +111,7 @@ KINDS: dict[str, tuple[type[Record], str]] = {
         Product,
         "concat_ws(' ', code, part_no, replace(part_no, '-', ''), item_group, short_code, name, model, brand)",
     ),
-    "customers": (Customer, PARTY_SEARCH),
+    "customers": (Party, PARTY_SEARCH),
     "suppliers": (Party, PARTY_SEARCH),
 }
 
@@ -156,6 +153,7 @@ def save(con, kind: str, body: Record, user_id: int, row_id: int | None = None, 
 
 
 def add_routes(kind: str, model: type[Record], search: str) -> None:
+    stock = ", on_hand(id, true) AS stock_vat, on_hand(id, false) AS stock_nonvat" if kind == "products" else ""
     viewer = Depends(require(VIEW[kind]))
     editor = Annotated[dict, Depends(require(EDIT[kind]))]
 
@@ -171,7 +169,7 @@ def add_routes(kind: str, model: type[Record], search: str) -> None:
         with pool.connection() as con:
             total = con.execute(f"SELECT count(*) AS n FROM {kind} WHERE {condition}", words).fetchone()["n"]
             rows = con.execute(
-                f"""SELECT * FROM {kind} WHERE {condition} ORDER BY lower(code) = %s DESC, name, code
+                f"""SELECT *{stock} FROM {kind} WHERE {condition} ORDER BY lower(code) = %s DESC, name, code
                     LIMIT {PAGE_SIZE} OFFSET {(page - 1) * PAGE_SIZE}""",
                 [*words, q.strip().lower()],
             ).fetchall()

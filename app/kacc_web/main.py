@@ -9,11 +9,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, masters, sales, users
+from . import auth, masters, orders, purchases, sales, stock, users
 from .db import migrate, pool
 
 DIST = Path(__file__).parent.parent / "web" / "dist"
 PAGE_SIZE = 50
+NEW = {"sales": sales.AS_KACC, "purchases": purchases.AS_KACC}
 TABLES = {"sales": ("kacc9.simas", "kacc9.sidet"), "purchases": ("kacc9.pimas", "kacc9.pidet")}
 Kind = Literal["sales", "purchases"]
 
@@ -28,7 +29,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="kacc-web", lifespan=lifespan)
-for module in (auth, masters, sales, users):
+for module in (auth, masters, orders, purchases, sales, stock, users):
     app.include_router(module.router)
 
 
@@ -60,7 +61,7 @@ def list_bills(
     old = f"""SELECT id, NULL::bigint AS new_id, billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax,
                      aftertax, coalesce(canceled, 'N') = 'Y' AS canceled FROM {TABLES[kind][0]}"""
     new = f"""UNION ALL SELECT id, new_id, billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax,
-                     aftertax, canceled FROM ({sales.AS_KACC}) s""" if kind == "sales" else ""
+                     aftertax, canceled FROM ({NEW[kind]}) s"""
     head = f"({old} {new}) b"
     where, params = ["true"], {"q": q.strip().lower(), "from": date_from, "to": date_to}
     if params["q"]:

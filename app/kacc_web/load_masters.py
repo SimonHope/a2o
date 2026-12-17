@@ -33,14 +33,15 @@ PARTY = {
     "contact": "coalesce(trim(contact), '')",
     "email": "coalesce(trim(email), '')",
     "term_days": "coalesce(term, 0)",
+    "cutoff_day": """CASE WHEN re = 'สิ้นเดือน' THEN 0
+                          WHEN re ~ '^ตัด *([0-2]?[0-9]|3[01])$' THEN substring(re FROM '[0-9]+')::int END""",
     "remarks": "coalesce(trim(remarks), '')",
     "active": "coalesce(canceled, 'N') <> 'Y'",
 }
-# The billing round is only written on the bills ("ตัด25", "สิ้นเดือน"), so take each customer's latest.
-CUSTOMERS = """(SELECT a.*, r.re FROM kacc9.armas a LEFT JOIN (
-    SELECT DISTINCT ON (acctno) acctno, trim(re) AS re FROM kacc9.simas
+# The billing round is only written on the bills ("ตัด25", "สิ้นเดือน"), so take each party's latest.
+WITH_ROUND = """(SELECT a.*, r.re FROM kacc9.{parties} a LEFT JOIN (
+    SELECT DISTINCT ON (acctno) acctno, trim(re) AS re FROM kacc9.{bills}
     WHERE trim(re) <> '' ORDER BY acctno, billdate DESC, id DESC) r USING (acctno)) c"""
-CUTOFF = """CASE WHEN re = 'สิ้นเดือน' THEN 0 WHEN re ~ '^ตัด *([0-2]?[0-9]|3[01])$' THEN substring(re FROM '[0-9]+')::int END"""
 
 # table: (where the rows come from, {column: how to get it})
 SOURCES = {
@@ -64,12 +65,14 @@ SOURCES = {
             "list_price": "nullif(costset1, 0)",
             **{f"discount{i}": f"coalesce(discnt{i}, 0)" for i in range(1, 6)},
             "cost": "nullif(costnet, 0)",
+            "opening_vat": "coalesce(qtyoh1, 0)",
+            "opening_nonvat": "coalesce(qtyoh2, 0)",
             "remarks": "coalesce(trim(remarks), '')",
             "active": "coalesce(canceled, 'N') <> 'Y'",
         },
     ),
-    "customers": (CUSTOMERS, PARTY | {"cutoff_day": CUTOFF}),
-    "suppliers": ("kacc9.apmas", PARTY),
+    "customers": (WITH_ROUND.format(parties="armas", bills="simas"), PARTY),
+    "suppliers": (WITH_ROUND.format(parties="apmas", bills="pimas"), PARTY),
 }
 
 

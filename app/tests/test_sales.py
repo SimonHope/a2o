@@ -33,6 +33,7 @@ def test_amounts():
 @pytest.mark.parametrize("day,term,cutoff,due", [
     ("2025-03-10", 120, 25, "2025-07-31"), ("2025-03-25", 120, 25, "2025-08-31"), ("2025-03-24", 120, 25, "2025-07-31"),
     ("2025-03-31", 30, 0, "2025-04-30"), ("2025-12-26", 0, 25, "2026-01-31"), ("2025-03-10", 0, None, "2025-03-10"),
+    ("2025-10-31", 120, None, "2026-02-28"), ("2025-03-25", 30, None, "2025-04-25"),
 ])
 def test_due_date(day, term, cutoff, due):
     assert due_date(date.fromisoformat(day), term, cutoff) == date.fromisoformat(due)
@@ -169,11 +170,11 @@ def test_return_from_a_kacc_bill(shop):
 def test_proposed_price(shop):
     price = lambda customer, code, **p: shop.get("/api/sales/price", params={"customer_id": shop.c[customer], "product_id": shop.p[code]} | p).json()
     old = price("C1", "P1")
-    assert (old["source"], old["price"], old["discounts"], old["number"]) == ("customer", "20", ["30", "5"], "BN3")
+    assert (old["source"], old["price"], old["discounts"], old["number"]) == ("party", "20", ["30", "5"], "BN3")
     assert price("C2", "P1")["source"] == "anyone"
     assert price("C1", "P1", includes_vat=True) | {} == {"price": "1000", "discounts": [], "source": "list"}
     sell(shop, "C2", lines=[line(product_id=shop.p["P1"], price="55", discounts=["7"])])
-    assert price("C2", "P1")["price"] == "55" and price("C2", "P1")["source"] == "customer"
+    assert price("C2", "P1")["price"] == "55" and price("C2", "P1")["source"] == "party"
     assert price("C1", "P1")["price"] == "20"  # a customer's own price comes before a newer one for someone else
 
 

@@ -2,13 +2,14 @@
 
 This follows the module rights people have in KAcc today (BUSINESS_RULES.md W11): the stock role can
 look at customers but not change them, and the sales counter has no product module at all. Everyone in KAcc
-can make sales bills.
+can make sales bills and enter purchase bills.
 """
 EVERYONE = {"owner", "accounting", "office", "stock", "sales", "readonly"}
 OFFICE = {"owner", "accounting", "office"}
 
 VIEW = {
     "sales": EVERYONE,
+    "purchases": EVERYONE,
     "products": EVERYONE - {"sales"},
     "categories": EVERYONE - {"sales"},
     "customers": EVERYONE,
@@ -17,6 +18,7 @@ VIEW = {
 }
 EDIT = {
     "sales": EVERYONE - {"readonly"},
+    "purchases": EVERYONE - {"readonly"},
     "products": OFFICE | {"stock"},
     "categories": OFFICE | {"stock"},
     "customers": OFFICE | {"sales"},

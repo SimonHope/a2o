@@ -32,13 +32,12 @@ def next_round(day: date, cutoff_day: int | None) -> bool:
 
 
 def due_date(day: date, term_days: int, cutoff_day: int | None) -> date:
-    """The end of the month TERM/30 months on, one month later from the cut-off day.
-    A customer with neither a term nor a billing round pays on the day."""
-    if cutoff_day is None and not term_days:
-        return day
+    """TERM/30 months on: the end of that month, or one month later from the cut-off day.
+    Without a billing round, the same day of that month."""
     months = day.year * 12 + day.month - 1 + term_days // 30 + next_round(day, cutoff_day)
     year, month = months // 12, months % 12 + 1
-    return date(year, month, calendar.monthrange(year, month)[1])
+    last = calendar.monthrange(year, month)[1]
+    return date(year, month, min(day.day, last) if cutoff_day is None else last)
 
 
 DIGITS = "ศูนย์ หนึ่ง สอง สาม สี่ ห้า หก เจ็ด แปด เก้า".split()

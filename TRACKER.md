@@ -12,7 +12,7 @@ _Last updated: 2026-12-17_
 |---|---|---|---|---|
 | 0 | Data import and checks | ✅ Done (2026-12-02) | 1–2 wk | Importer in `importer/` |
 | 1 | Work out KAcc's business rules | 🔄 Data analysis done (W1–W12, 2026-12-02); VM tests and staff questions pending | ongoing, per module | See BUSINESS_RULES.md appendices A and B. Needs a Windows VM with KAcc. |
-| 2 | Build modules (order below) | 🔄 Phases A and B built, C built except print calibration (2026-12-17) | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
+| 2 | Build modules (order below) | 🔄 Phases A, B and D built, C built except print calibration (2026-12-17) | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
 | 3 | Run both systems side by side, then switch | ⬜ Not started | 1–2 month-ends | Compare totals at each month-end |
 
 **Phase 2 build order and estimates** (reordered 2026-12-17: sales before purchasing, because
@@ -20,7 +20,7 @@ purchasing waits for the biggest open decision):
 - **A.** ✅ Sign-in, data in PostgreSQL, read-only search of old bills
 - **B.** ✅ Master data: products, customers, suppliers, categories; user roles and change history
 - **C.** 🔄 Sales documents, numbering, proposed prices, returns and their three main print forms. Left: fit the print positions to the real paper
-- **D.** Purchasing, purchase orders, stock and cost (6–8 wk)
+- **D.** ✅ Purchasing, purchase orders, stock and last purchase cost. The costing method waits for the accountant
 - **E.** Billing notes, customer and supplier payments (a new process; KAcc never recorded them),
   withholding tax (4–6 wk)
 - **F.** Reports, Thai tax reports and the remaining print forms, only the 20–40 actually used (3–5 wk).
@@ -155,6 +155,25 @@ purchasing waits for the biggest open decision):
   - **Left out on purpose:** KAcc's JOURMODE 1 bills (a VAT bill that moves both stocks, 34 since 2024, staff
     question 19), quotations, and stock movements (Phase D).
 
+- 2026-12-17: **Phase D built:** supplier bills and returns, purchase orders, and stock.
+  - **A bill can be entered as one lump sum or line by line**, chosen per bill; the form starts with the way this
+    supplier's last bill was entered. It stays open for the next bill with the same supplier and date: ASCO
+    enters about 155 a day, and 59% follow a bill from the same supplier.
+  - **Only lines with a product move stock**, as in KAcc. Stock is KAcc's two figures at the last `load_masters`
+    plus what moved here, always added up from the bills, so it can't drift away from them. Counting the
+    shelf keeps the difference and the reason, which KAcc didn't.
+  - **Orders are matched with deliveries by themselves:** an itemised bill fills the supplier's open orders,
+    oldest first, and proposes the order's price. KAcc never linked the two (W9).
+  - **The supplier's cut-off day was found too** (`PIMAS.RE`): due dates since 2023 match 99.92%. The same check
+    showed that Phase C had the wrong due date for customers with credit but no billing round; fixed.
+  - **Arithmetic checked on all old purchase bills:** 264,504 of 264,511 add up to KAcc's totals, 6 of the others
+    are 1 satang off. Opening stock equals KAcc's for every product.
+  - A supplier's number used before has to be confirmed, not refused: suppliers did reuse 33 numbers since 2020.
+  - **The product's cost is never changed by a purchase** (BUSINESS_RULES C). The last purchase cost is shown next
+    to it, with or without VAT as on the bill.
+  - **Left out on purpose:** average or FIFO cost (open decision), printing orders and purchase returns (Phase F),
+    KAcc's 70 old orders, the shortage list (`ICLOW`), withholding tax (Phase E).
+
 ## Remaining tasks
 
 ### Phase 0 follow-ups
@@ -195,6 +214,7 @@ purchasing waits for the biggest open decision):
 - [x] App folder, database migrations and sign-in (Phase A)
 - [x] Products, customers, suppliers, categories, roles and change history (Phase B)
 - [x] Sales bills, numbering, proposed prices, returns and cancellation (Phase C)
+- [x] Purchase bills and returns, purchase orders with delivery matching, stock and stock counts (Phase D)
 - [ ] **Fit the printed forms to the real paper.** FORMS.md has every item's position but not the band heights or
       font sizes, so `FORMS` in `app/web/src/Paper.tsx` holds estimates. Needs the `.rtm` files from
       `KAcc9/ASCO/Forms`, or a blank form of each kind and a test print on the dot-matrix printer
@@ -203,8 +223,9 @@ purchasing waits for the biggest open decision):
 - [ ] Ask the accountant to check the credit note. It prints the original value, the correct value, the
       difference and the reason, which KAcc's form didn't
 - [ ] Fill in `COMPANY_NAME`, `COMPANY_ADDRESS` and `COMPANY_TAX_ID` in `app/.env` (printed on credit notes)
-- [ ] Switch-over: load a last backup, run `load_masters`, delete the trial bills (`sales`, `sale_lines`) so numbers
-      continue from KAcc's, then set `TRIAL` to `False`
+- [ ] Switch-over: load a last backup, run `load_masters`, delete everything entered in the trial (`sales`, `purchases`,
+      `purchase_orders`, `stock_counts` and their lines) so numbers and stock continue from KAcc's, enter the orders
+      that are still open, then set `TRIAL` to `False`
 - [ ] Check that the CI workflow (`.github/workflows/app.yml`) passes after the first push
 - [ ] Before real use: HTTPS on the office server (the sign-in cookie requires it), scheduled `pg_dump`
 - [ ] Choose the office server machine, and decide remote access and off-site backups (open decisions below)
@@ -273,10 +294,10 @@ edited forms although W1 marks them "Ask staff". That's a hint they're still use
 | Scope | W1 proposes ~38 modules to build, ~20 to ask about, ~30 to leave out (checklist below). Confirm, and pick the print forms | Staff interviews | Proposal ready |
 | e-Tax Invoice (Revenue Department) | Needed now / later / no | Accounting | Open |
 | Decompiling KAcc.exe | Allowed by the license? | Company / legal | Open, don't decompile until answered |
-| Itemised stock vs non-stock lines | 85% of purchase bills and ~30% of sales value use catch-all codes, not products (BUSINESS_RULES W5). Itemise everything, allow non-stock lines, or mix | Owner + accountant | **Open, decide early** |
+| Itemised stock vs non-stock lines | 85% of purchase bills and ~30% of sales value use catch-all codes, not products (BUSINESS_RULES W5). Itemise everything, allow non-stock lines, or mix | Owner | **Decided 2026-12-17:** both, chosen per bill. Stock and cost are only right for products entered line by line |
 | Customer and supplier payments, opening balances | KAcc never records payments on non-VAT sales or purchases (BUSINESS_RULES W6/W7), so it can't give customer or supplier balances. Where are payments tracked today, and who provides the unpaid-invoice list at go-live? | Staff + accountant | Open |
 | Withholding tax | Payments deduct 3%/5% withholding (W7), but KAcc has no certificates or ภ.ง.ด.3/53. Build them, or keep with the accountant? | Accountant | Open |
-| Two stock figures (VAT / non-VAT) | KAcc keeps separate stock per VAT book (BUSINESS_RULES S). Keep or merge? | Accountant + owner | Open |
+| Two stock figures (VAT / non-VAT) | KAcc keeps separate stock per VAT book (BUSINESS_RULES S). Keep or merge? | Accountant + owner | Open. Built as KAcc has it; merging later is adding the two up |
 | VAT invoice numbering | Gap-free series required; keep the `BV` working-day scheme or simplify (W2) | Owner | **Decided 2026-12-17:** keep KAcc's numbers, `BV` working days included. Numbers are now issued by the system, can't be edited, and restart each year by themselves |
 | Period locking | Lock a month after the VAT return (W10)? Until then a bill can be dated back 62 days at most. (The cut-off day is settled: per customer, W3) | Accountant | Open |
 | Roles and permissions | The five de facto roles in KAcc (W11) plus read-only | Owner | **Decided 2026-12-17:** as built. The sales counter doesn't see the product pages; every other role sees cost |

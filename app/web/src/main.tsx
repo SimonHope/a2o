@@ -8,6 +8,8 @@ import { Login, NewPassword } from "./Account";
 import { api, SIGNED_OUT, type User } from "./api";
 import { BillPage } from "./BillPage";
 import { BillSearch } from "./BillSearch";
+import { OrderList, OrderPage } from "./Orders";
+import { PurchaseForm } from "./PurchaseForm";
 import { SaleForm } from "./SaleForm";
 import { MASTERS, MasterList, MasterPage } from "./Masters";
 import { Users } from "./Users";
@@ -32,12 +34,14 @@ function App() {
   const signOut = () => api("/api/logout", { body: {} }).then(() => setUser(null), (e: Error) => alert(e.message));
   const masters = (Object.keys(MASTERS) as (keyof typeof MASTERS)[]).filter((kind) => user.can_view.includes(kind));
   const canSell = user.can_edit.includes("sales");
+  const canBuy = user.can_edit.includes("purchases");
   return (
     <>
       <header>
         <nav aria-label="เมนูหลัก">
           <NavLink to="/sales">บิลขาย</NavLink>
           <NavLink to="/purchases">บิลซื้อ</NavLink>
+          <NavLink to="/orders">ใบสั่งซื้อ</NavLink>
           {masters.map((kind) => <NavLink key={kind} to={`/${kind}`}>{MASTERS[kind].title}</NavLink>)}
           {user.can_view.includes("users") && <NavLink to="/users">ผู้ใช้</NavLink>}
         </nav>
@@ -49,8 +53,12 @@ function App() {
           <Route path="/sales" element={<BillSearch key="sales" kind="sales" canEdit={canSell} />} />
           <Route path="/sales/bill" element={<BillPage kind="sales" canEdit={canSell} />} />
           {canSell && <Route path="/sales/new" element={<SaleForm trial={user.trial} key={location.search} />} />}
-          <Route path="/purchases" element={<BillSearch key="purchases" kind="purchases" />} />
-          <Route path="/purchases/bill" element={<BillPage kind="purchases" />} />
+          <Route path="/purchases" element={<BillSearch key="purchases" kind="purchases" canEdit={canBuy} />} />
+          <Route path="/purchases/bill" element={<BillPage kind="purchases" canEdit={canBuy} />} />
+          {canBuy && <Route path="/purchases/new" element={<PurchaseForm trial={user.trial} key={location.search} />} />}
+          <Route path="/orders" element={<OrderList canEdit={canBuy} />} />
+          {canBuy && <Route path="/orders/new" element={<PurchaseForm isOrder trial={user.trial} key={location.search} />} />}
+          <Route path="/orders/:id" element={<OrderPage canEdit={canBuy} />} />
           {masters.map((kind) => (
             <Route key={kind} path={`/${kind}`}>
               <Route index element={<MasterList key={kind} kind={kind} user={user} />} />

@@ -44,8 +44,17 @@ export type Bill = BillRow & {
   vat: number | string | null;
 };
 /** What only bills made in this system have. */
-export type Sale = {
+export type Made = {
   id: number;
+  created_at: string;
+  created_by: string;
+  canceled_at: string | null;
+  canceled_by: string | null;
+  cancel_reason: string;
+  trial: boolean;
+};
+export type Purchase = Made & { orders: { id: number; number: string }[] };
+export type Sale = Made & {
   is_return: boolean;
   vat: boolean;
   cash: boolean;
@@ -54,17 +63,11 @@ export type Sale = {
   branch: string;
   original_total: Num;
   correct_value: Num;
-  cancel_reason: string;
-  created_at: string;
-  created_by: string;
-  canceled_at: string | null;
-  canceled_by: string | null;
   words: string;
-  trial: boolean;
   billing_month: number;
   company: { name: string; address: string; tax_id: string };
 };
-export type BillData = { bills: Bill[]; lines: Line[]; sale?: Sale };
+export type BillData = { bills: Bill[]; lines: Line[]; sale?: Sale; purchase?: Purchase };
 export type Line = {
   line: number;
   bcode: string | null;
@@ -86,7 +89,7 @@ export const SIGNED_OUT = "kacc-signed-out";
 
 /** `fields` says what is wrong with each field, when the server checked a form. */
 export class ApiError extends Error {
-  constructor(message: string, readonly fields: Record<string, string> = {}) {
+  constructor(message: string, readonly fields: Record<string, string> = {}, readonly status = 0) {
     super(message);
   }
 }
@@ -111,7 +114,7 @@ export async function api<T>(url: string, options: Options = {}): Promise<T> {
   if (response.ok) return response.status === 204 ? (undefined as T) : response.json();
   if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT));
   const problem = await response.json().catch(() => null);
-  throw new ApiError(typeof problem?.detail === "string" ? problem.detail : "เกิดข้อผิดพลาด กรุณาลองใหม่", problem?.fields);
+  throw new ApiError(typeof problem?.detail === "string" ? problem.detail : "เกิดข้อผิดพลาด กรุณาลองใหม่", problem?.fields, response.status);
 }
 
 /** Loads a URL, or nothing for null. The previous result stays visible while the next one loads. */

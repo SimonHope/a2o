@@ -33,7 +33,13 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
     <>
       <div className="title">
         <h1>{kind === "sales" ? "บิลขาย" : "บิลซื้อ"}</h1>
-        {canEdit && <Link className="button" to="/sales/new">เปิดบิลขาย</Link>}
+        {canEdit && kind === "sales" && <Link className="button" to="/sales/new">เปิดบิลขาย</Link>}
+        {canEdit && kind === "purchases" && (
+          <div className="actions">
+            <Link className="button" to="/purchases/new">ลงบิลซื้อ</Link>
+            <Link className="button quiet" to="/purchases/new?return=1">ลดหนี้ / ส่งคืน</Link>
+          </div>
+        )}
       </div>
       {/* The key refills the boxes when Back or a link changes the search. */}
       <form className="search" role="search" onSubmit={search} key={params.toString()}>
@@ -97,7 +103,7 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
 }
 
 function billUrl(kind: Kind, b: BillRow) {
-  if (b.new_id) return `/sales/bill?id=${b.new_id}`;
+  if (b.new_id) return `/${kind}/bill?id=${b.new_id}`;
   // A purchase number is the supplier's own, so it only identifies a bill together with the supplier.
   const key = new URLSearchParams(kind === "sales" ? { no: b.billno } : { no: b.billno, acct: b.acctno ?? "" });
   return `/${kind}/bill?${key}`;
