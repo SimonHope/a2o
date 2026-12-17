@@ -14,6 +14,7 @@
   --hover: #f3f6f5;
   --danger: #a8231d;
   --danger-soft: #fbeae8;
+  --danger-button: #b3261e;
   --warn: #7a4d00;
   --warn-soft: #fbf1dd;
   --shadow: 0 8px 24px rgb(0 0 0 / 0.12);
@@ -42,6 +43,7 @@
     --hover: #232b2e;
     --danger: #f2a09a;
     --danger-soft: #3a2323;
+    --danger-button: #bf3f37;
     --warn: #ecc37a;
     --warn-soft: #352c1b;
     --shadow: 0 8px 24px rgb(0 0 0 / 0.5);
@@ -198,7 +200,8 @@ dt { color: var(--muted); }
 dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .totals div:last-child { margin-top: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--border); font-size: 1.25rem; font-weight: 600; }
 
-button.danger { background: var(--danger); border-color: var(--danger); }
+button.danger, button.danger:hover { color: #fff; background: var(--danger-button); border-color: var(--danger-button); }
+.me .danger { justify-content: center; font-weight: 600; }
 button.danger:hover { filter: brightness(0.92); }
 summary { min-height: 44px; display: flex; align-items: center; color: var(--primary); cursor: pointer; text-decoration: underline; }
 h2.customer { font-size: 1.125rem; color: var(--text); }

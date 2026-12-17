@@ -71,7 +71,7 @@ function App() {
           <div className="me">
             <ThemeButton />
             <NavLink to="/password" className="item" onClick={() => setMenuOpen(false)}>{user.display_name}</NavLink>
-            <button type="button" className="item" onClick={signOut}>ออกจากระบบ</button>
+            <button type="button" className="item danger" onClick={signOut}>ออกจากระบบ</button>
           </div>
         </div>
       </header>
