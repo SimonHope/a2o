@@ -1,4 +1,5 @@
 """Suppliers' bills and returns: as one lump sum or line by line. Only lines with a product move stock."""
+import os
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Annotated, Any
@@ -9,7 +10,7 @@ from pydantic import Field
 
 from . import TRIAL, audit
 from .auth import require
-from .bill_math import due_date, line_amount, totals
+from .bill_math import baht_text, due_date, line_amount, totals
 from .db import pool
 from .load_masters import CATCH_ALL
 from .roles import EDIT, VIEW
@@ -50,6 +51,7 @@ class SavePurchase(PurchaseIn):
     reference: Text = ""
     remarks: Text = ""
     confirm_duplicate: bool = False
+    vat_months_later: int = Field(0, ge=0, le=6)  # for a bill that came after its month was filed; the law allows 6
 
 
 def calculate(con, body: PurchaseIn) -> dict[str, Any]:
@@ -75,6 +77,11 @@ def calculate(con, body: PurchaseIn) -> dict[str, Any]:
         "supplier": supplier, "sign": sign, "vat": supplier["vat"], "includes_vat": includes_vat, "rate": rate,
         "amounts": amounts, "before_tax": before_tax, "tax": tax, "total": total, "due_date": due,
     }
+
+
+def later_month(day: date, months: int) -> date:
+    year, month = divmod(day.year * 12 + day.month - 1 + months, 12)
+    return date(year, month + 1, 1)
 
 
 def refuse_duplicate(con, code: str, number: str, is_return: bool) -> None:
@@ -133,7 +140,7 @@ def create_purchase(body: SavePurchase, user: Editor) -> dict[str, Any]:
         products = products_of(con, body.lines)
         values = {
             "supplier_id": supplier["id"], "supplier_code": supplier["code"], "supplier_name": supplier["name"],
-            "created_by": user["id"],
+            "created_by": user["id"], "vat_month": later_month(body.bill_date, body.vat_months_later if result["rate"] else 0),
             **{k: supplier[k] for k in ("address1", "address2", "tax_id", "branch", "term_days", "cutoff_day")},
             **{k: getattr(body, k) for k in ("request_key", "number", "is_return", "bill_date", "cash", "reference", "remarks", "deduct")},
             **{k: result[k] for k in ("vat", "includes_vat", "rate", "before_tax", "tax", "total", "due_date")},
@@ -286,7 +293,7 @@ def get_purchase(purchase_id: int) -> dict[str, Any]:
             (purchase_id,),
         ).fetchall()
         purchase = con.execute(
-            """SELECT p.id, cancel_reason, p.created_at, canceled_at, c.display_name AS created_by, x.display_name AS canceled_by
+            """SELECT p.id, cancel_reason, is_return, vat_month, p.vat AND rate <> 0 AS taxed, p.created_at, canceled_at, c.display_name AS created_by, x.display_name AS canceled_by
                FROM purchases p JOIN users c ON c.id = created_by LEFT JOIN users x ON x.id = canceled_by WHERE p.id = %s""",
             (purchase_id,),
         ).fetchone()
@@ -295,7 +302,18 @@ def get_purchase(purchase_id: int) -> dict[str, Any]:
                JOIN purchase_orders o ON o.id = l.order_id WHERE r.purchase_id = %s ORDER BY o.number""",
             (purchase_id,),
         ).fetchall()
-    return {"bills": [bill], "lines": lines, "purchase": purchase | {"trial": TRIAL, "orders": orders}}
+        original = purchase["is_return"] and con.execute(
+            """SELECT bill_date AS day, before_tax FROM purchases
+               WHERE supplier_code = %(code)s AND number = %(no)s AND NOT is_return AND canceled_at IS NULL
+               UNION ALL
+               SELECT billdate, round(beforetax, 2) FROM kacc9.pimas
+               WHERE acctno = %(code)s AND billno = %(no)s AND billtype <> '2' AND coalesce(canceled, 'N') <> 'Y'
+               ORDER BY day DESC LIMIT 1""",
+            {"code": bill["acctno"], "no": bill["po"]},
+        ).fetchone()
+    return {"bills": [bill], "lines": lines, "purchase": purchase | {
+        "trial": TRIAL, "orders": orders, "original": original or None, "words": baht_text(bill["aftertax"]),
+        "company": {k: os.environ.get(f"COMPANY_{k.upper()}", "") for k in ("name", "address", "tax_id")}}}
 
 
 @router.post("/{purchase_id}/cancel", status_code=204)

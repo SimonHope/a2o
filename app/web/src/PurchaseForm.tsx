@@ -1,7 +1,7 @@
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, ApiError, useApi } from "./api";
-import { num, thaiDate } from "./format";
+import { num, thaiDate, thaiMonth } from "./format";
 import { type DraftLine, lineBody, LineList, plain, type Product, today, trimZeros, useRows, useTotals, useUnsaved } from "./Lines";
 import { Picker } from "./Picker";
 
@@ -12,6 +12,13 @@ type Price = { price: string | null; discounts: string[]; source: "order" | "par
 type Saved = { id: number; number: string; total: string };
 
 const SOURCE = { order: "ราคาตามใบสั่งซื้อ", party: "ราคาล่าสุดของผู้ขายนี้", anyone: "ราคาล่าสุดจากผู้ขายรายอื่น", list: "ราคาตั้งในหน้าสินค้า" };
+
+const monthLater = (day: string, months: number) => {
+  if (!day) return "";
+  const date = new Date(`${day.slice(0, 8)}01`);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  return date.toISOString().slice(0, 10);
+};
 
 /** Enters a supplier's bill or return, or makes an order. After a bill it stays open for the next one. */
 export function PurchaseForm({ trial, isOrder = false }: { trial: boolean; isOrder?: boolean }) {
@@ -70,6 +77,7 @@ function Editor({ defaults, draft, isReturn, isOrder, onChangeSupplier }: Props)
     no_vat: defaults.no_vat,
     cash: defaults.cash,
   });
+  const [vatLater, setVatLater] = useState(0); // kept for the next bill: late bills come in piles
   const [lump, setLump] = useState(defaults.lump && !isOrder);
   const [detail, setDetail] = useState(defaults.detail);
   const [amount, setAmount] = useState(draft?.lump ? trimZeros(draft.lines[0]!.price) : "");
@@ -121,7 +129,7 @@ function Editor({ defaults, draft, isReturn, isOrder, onChangeSupplier }: Props)
         return navigate(`/orders/${id}`, { replace: true });
       }
       const done = await api<Saved>("/api/purchases", {
-        body: { ...body, request_key: requestKey, number: head.number, reference: head.reference, remarks: head.remarks, confirm_duplicate: confirmed },
+        body: { ...body, request_key: requestKey, number: head.number, reference: head.reference, remarks: head.remarks, vat_months_later: vatLater, confirm_duplicate: confirmed },
       });
       if (draft) return navigate(`/purchases/bill?id=${done.id}`, { replace: true });
       // Bills come in piles from the same supplier, so keep the supplier and the date.
@@ -173,6 +181,14 @@ function Editor({ defaults, draft, isReturn, isOrder, onChangeSupplier }: Props)
           {isOrder && <label>เรียน<input maxLength={200} value={head.attention} onChange={(e) => set({ attention: e.target.value })} /></label>}
           {!isOrder && <label>{isReturn ? "อ้างอิงบิลเดิม" : "เลขที่อ้างอิง"}<input maxLength={200} value={head.reference} onChange={(e) => set({ reference: e.target.value })} /></label>}
           <label>หมายเหตุ<input maxLength={200} value={head.remarks} onChange={(e) => set({ remarks: e.target.value })} /></label>
+          {!isOrder && supplier.vat && !head.no_vat && (
+            <label>ใช้ในรายงานภาษีซื้อเดือน
+              <select value={vatLater} onChange={(e) => setVatLater(Number(e.target.value))}>
+                {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{thaiMonth(monthLater(head.bill_date, n))}{n === 0 ? " (เดือนของบิล)" : ""}</option>)}
+              </select>
+              {vatLater > 0 && <small>สำหรับบิลที่มาหลังยื่นภาษีเดือนนั้นแล้ว</small>}
+            </label>
+          )}
           {!isOrder && !isReturn && <label className="check"><input type="checkbox" checked={head.cash} onChange={(e) => set({ cash: e.target.checked })} />ซื้อเงินสด</label>}
           {!isOrder && supplier.vat && !head.no_vat && <label className="check"><input type="checkbox" checked={head.includes_vat} onChange={(e) => set({ includes_vat: e.target.checked })} />ราคารวม VAT แล้ว</label>}
           {!isOrder && supplier.vat && <label className="check"><input type="checkbox" checked={head.no_vat} onChange={(e) => set({ no_vat: e.target.checked })} />บิลนี้ไม่มี VAT (สินค้ายกเว้นภาษี)</label>}

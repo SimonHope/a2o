@@ -10,6 +10,7 @@ import { BillingList, BillingNote, BillingPick, BillingRun, BillingRunPage } fro
 import { BillPage } from "./BillPage";
 import { BillSearch } from "./BillSearch";
 import { OrderList, OrderPage } from "./Orders";
+import { Reports, reportsFor } from "./Reports";
 import { PurchaseForm } from "./PurchaseForm";
 import { SaleForm } from "./SaleForm";
 import { MASTERS, MasterList, MasterPage } from "./Masters";
@@ -46,6 +47,7 @@ function App() {
           <NavLink to="/purchases">บิลซื้อ</NavLink>
           <NavLink to="/orders">ใบสั่งซื้อ</NavLink>
           {masters.map((kind) => <NavLink key={kind} to={`/${kind}`}>{MASTERS[kind].title}</NavLink>)}
+          {reportsFor(user).length > 0 && <NavLink to="/reports">รายงาน</NavLink>}
           {user.can_view.includes("users") && <NavLink to="/users">ผู้ใช้</NavLink>}
         </nav>
         <NavLink to="/password" className="user">{user.display_name}</NavLink>
@@ -78,6 +80,7 @@ function App() {
               <Route path=":id" element={<MasterPage key={kind} kind={kind} user={user} />} />
             </Route>
           ))}
+          {reportsFor(user).length > 0 && <Route path="/reports" element={<Reports user={user} />} />}
           {user.can_view.includes("users") && <Route path="/users" element={<Users me={user.id} />} />}
           <Route path="/password" element={<NewPassword />} />
           <Route path="*" element={<Navigate to="/sales" replace />} />

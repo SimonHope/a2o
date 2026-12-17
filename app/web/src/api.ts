@@ -53,7 +53,15 @@ export type Made = {
   cancel_reason: string;
   trial: boolean;
 };
-export type Purchase = Made & { orders: { id: number; number: string }[] };
+export type Purchase = Made & {
+  is_return: boolean;
+  taxed: boolean;
+  vat_month: string;
+  orders: { id: number; number: string }[];
+  original: { day: string; before_tax: string } | null;
+  words: string;
+  company: { name: string; address: string; tax_id: string };
+};
 export type Sale = Made & {
   is_return: boolean;
   vat: boolean;

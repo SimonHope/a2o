@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, billing, masters, orders, purchases, sales, stock, users
+from . import auth, billing, masters, orders, purchases, reports, sales, stock, users
 from .db import migrate, pool
 
 DIST = Path(__file__).parent.parent / "web" / "dist"
@@ -29,7 +29,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="kacc-web", lifespan=lifespan)
-for module in (auth, billing, masters, orders, purchases, sales, stock, users):
+for module in (auth, billing, masters, orders, purchases, reports, sales, stock, users):
     app.include_router(module.router)
 
 

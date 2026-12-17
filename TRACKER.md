@@ -12,7 +12,7 @@ _Last updated: 2026-12-17_
 |---|---|---|---|---|
 | 0 | Data import and checks | ✅ Done (2026-12-02) | 1–2 wk | Importer in `importer/` |
 | 1 | Work out KAcc's business rules | 🔄 Data analysis done (W1–W12, 2026-12-02); VM tests and staff questions pending | ongoing, per module | See BUSINESS_RULES.md appendices A and B. Needs a Windows VM with KAcc. |
-| 2 | Build modules (order below) | 🔄 Phases A, B and D built, C except print calibration, E's billing notes (2026-12-17) | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
+| 2 | Build modules (order below) | 🔄 Phases A, B and D built, C except print calibration, E's billing notes, F's reports (2026-12-17) | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
 | 3 | Run both systems side by side, then switch | ⬜ Not started | 1–2 month-ends | Compare totals at each month-end |
 
 **Phase 2 build order and estimates** (reordered 2026-12-17: sales before purchasing, because
@@ -23,7 +23,8 @@ purchasing waits for the biggest open decision):
 - **D.** ✅ Purchasing, purchase orders, stock and last purchase cost. The costing method waits for the accountant
 - **E.** 🔄 Billing notes ✅. Waiting for answers ([QUESTIONS.md](QUESTIONS.md) 1, 2 and 4): customer and supplier payments (a new process; KAcc never recorded them),
   withholding tax (4–6 wk)
-- **F.** Reports, Thai tax reports and the remaining print forms, only the 20–40 actually used (3–5 wk).
+- **F.** 🔄 VAT reports, sales and purchase summaries, price history, product and stock list, purchase return form ✅. Waiting for
+  answers: which of them staff really use (QUESTIONS.md 5), quotations and purchase requests (20), printed orders (21), tax IDs (29).
   Shortlist below, rebuild spec for those 30 (about 16 layouts): [FORMS.md](FORMS.md)
 - **G.** Parallel run and switch-over (phase 3 above)
 - Only if decided: general ledger and financial statements (never used in KAcc, W1; 4–8 wk); POS, repair
@@ -187,6 +188,20 @@ purchasing waits for the biggest open decision):
   - As in KAcc, the stock role and the sales counter don't have this menu.
   - The open questions are now in one file, [QUESTIONS.md](QUESTIONS.md).
 
+- 2026-12-17: **Phase F, reports built.** One page with a choice of report; each can be printed on A4 (page and report
+  totals, as in KAcc) or downloaded as Excel. KAcc's bills and the app's are counted together.
+  - **Sales and purchase VAT reports** by month. Canceled sales bills stay in with 0 baht so no number is missing. VAT
+    suppliers' bills without VAT are left out and counted in a note. Both are our reading; the accountant has to confirm.
+  - **New rule (W10):** a purchase bill that came too late for its month is claimed in a later one, the month of KAcc's
+    `JOURDATE`. New purchase bills therefore have a VAT month, up to 6 months after the bill's (`006_vat_month.sql`).
+  - **Summaries** by bill, day, month, party, salesperson, remark, category, or line by line; with a product picked the
+    last one is its price history. **Product and stock list** with cost value.
+  - **Checked against KAcc's data:** both VAT reports equal it to the satang in all 66 months, the summaries in all 68
+    (sales) and 72 (purchases) months. Bill lines agree in all 72 months for both (days 1–28). The slowest took 0.13 s.
+  - **The stock value can't be used yet:** 12,211 of the 13,317 products with stock are negative in KAcc (W5).
+  - **Left out on purpose:** purchases by staff (purchase bills name nobody), the materials report (308), profit (no
+    costing method yet), a VAT-exempt sales report (all 22 such bills since 2024 are 0 baht).
+
 ## Remaining tasks
 
 ### Phase 0 follow-ups
@@ -229,6 +244,9 @@ purchasing waits for the biggest open decision):
 - [x] Sales bills, numbering, proposed prices, returns and cancellation (Phase C)
 - [x] Purchase bills and returns, purchase orders with delivery matching, stock and stock counts (Phase D)
 - [x] Customer billing notes: whole round at once, pick by bill, cancel, print on A4 (Phase E)
+- [x] Reports: sales and purchase VAT, sales and purchase summaries, price history, product and stock list; print and Excel (Phase F)
+- [x] Print a purchase return on A4 (Phase F)
+- [ ] Ask the accountant to compare one filed month's VAT reports with ours (QUESTIONS.md 34–36)
 - [ ] Customer payments, supplier payments and withholding tax (Phase E), after QUESTIONS.md 1, 2 and 4
 - [ ] **Fit the printed forms to the real paper.** FORMS.md has every item's position but not the band heights or
       font sizes, so `FORMS` in `app/web/src/Paper.tsx` holds estimates. Needs the `.rtm` files from
@@ -340,14 +358,14 @@ by the new system's own settings and backup). Mark ✂️ only after staff confi
 | KACC-101 | Sales tax invoices (สมุดบันทึกใบกำกับภาษีขาย) | Build | 🛠 |
 | KACC-102 | Quotations (ใบเสนอราคา) | Ask staff | ⬜ |
 | KACC-103 | Sales orders (ใบสั่งขาย) | Leave out | ⬜ |
-| KACC-104 | Daily sales report | Build | ⬜ |
-| KACC-105 | Monthly sales report | Build | ⬜ |
-| KACC-106 | Sales by customer | Build | ⬜ |
-| KACC-107 | Sales by salesperson | Build | ⬜ |
-| KACC-108 | Sales by remark | Build | ⬜ |
-| KACC-109 | Sales by product category | Build | ⬜ |
-| KACC-110 | Sales VAT report (รายงานภาษีขาย) | Build | ⬜ |
-| KACC-111 | Selling price history | Build | ⬜ |
+| KACC-104 | Daily sales report | Build | 🛠 |
+| KACC-105 | Monthly sales report | Build | 🛠 |
+| KACC-106 | Sales by customer | Build | 🛠 |
+| KACC-107 | Sales by salesperson | Build | 🛠 |
+| KACC-108 | Sales by remark | Build | 🛠 |
+| KACC-109 | Sales by product category | Build | 🛠 |
+| KACC-110 | Sales VAT report (รายงานภาษีขาย) | Build | 🛠 |
+| KACC-111 | Selling price history | Build | 🛠 |
 | KACC-112 | POS: point-of-sale entry | Leave out | ⬜ |
 | KACC-113 | POS: daily sales report | Leave out | ⬜ |
 | KACC-114 | POS: monthly sales report | Leave out | ⬜ |
@@ -360,25 +378,25 @@ by the new system's own settings and backup). Mark ✂️ only after staff confi
 | KACC-201 | Purchase tax invoices (ใบกำกับภาษีซื้อ) | Build | 🛠 |
 | KACC-202 | Purchase quotations / requests (ใบเสนอซื้อ) | Ask staff | ⬜ |
 | KACC-203 | Purchase orders (ใบสั่งซื้อ) | Build | 🛠 |
-| KACC-204 | Daily purchases report | Build | ⬜ |
-| KACC-205 | Monthly purchases report | Build | ⬜ |
-| KACC-206 | Purchases by supplier | Build | ⬜ |
+| KACC-204 | Daily purchases report | Build | 🛠 |
+| KACC-205 | Monthly purchases report | Build | 🛠 |
+| KACC-206 | Purchases by supplier | Build | 🛠 |
 | KACC-207 | Purchases by staff | Build | ⬜ |
-| KACC-208 | Purchases by remark | Build | ⬜ |
-| KACC-209 | Purchases by product category | Build | ⬜ |
-| KACC-210 | Purchase VAT report (รายงานภาษีซื้อ) | Build | ⬜ |
-| KACC-211 | Purchase price history | Build | ⬜ |
+| KACC-208 | Purchases by remark | Build | 🛠 |
+| KACC-209 | Purchases by product category | Build | 🛠 |
+| KACC-210 | Purchase VAT report (รายงานภาษีซื้อ) | Build | 🛠 |
+| KACC-211 | Purchase price history | Build | 🛠 |
 
 ### 3. Inventory (สินค้า)
 | Code | Module | Scope (W1) | Status |
 |---|---|---|---|
 | KACC-301 | Product categories | Build | 🛠 |
 | KACC-302 | Product master file | Build | 🛠 |
-| KACC-303 | Print product list | Build | ⬜ |
+| KACC-303 | Print product list | Build | 🛠 |
 | KACC-304 | Print price labels | Build | 🔍 |
 | KACC-305 | Stock issue slips (ใบเบิกสินค้า) | Leave out | ⬜ |
 | KACC-306 | Goods received slips (ใบรับสินค้า) | Leave out | ⬜ |
-| KACC-307 | Stock on hand report | Build | ⬜ |
+| KACC-307 | Stock on hand report | Build | 🛠 |
 | KACC-308 | Products and raw materials report | Build | ⬜ |
 | KACC-309 | Reorder point report | Build | 🔍 |
 | KACC-310 | Stock count | Ask staff | 🛠 |

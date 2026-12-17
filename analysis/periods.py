@@ -9,6 +9,7 @@ DONE
 JOURDATE    not the entry date: the booking-period date. Non-VAT sales dated
             after the 24th are booked on the 1st of the next month (the same
             billing cut-off as W3/W6); everything else = BILLDATE.
+            On VAT purchases its month is the month of the VAT report.
 Back-dating There is no entry timestamp, so entry order (row ID) is used: a
             document whose month is earlier than the typical month of the 200
             documents entered around it was entered into a past month.
@@ -53,6 +54,20 @@ def back_dated(con, table):
     return same, back, len(rows)
 
 
+def vat_booked_later(con):
+    """A VAT purchase that came too late for its own month's return is claimed in the month of JOURDATE."""
+    rows = con.execute("""SELECT BILLDATE, JOURDATE, JOURMODE FROM PIMAS WHERE BILLDATE >= '2022' AND JOURDATE IS NOT NULL
+                          AND coalesce(CANCELED,'N') <> 'Y' ORDER BY ID""").fetchall()
+    months = [month_index(b) for b, _, _ in rows]
+    booked = late = 0
+    for i, (_, jour, mode) in enumerate(rows):
+        if mode != "2" and month_index(jour) > months[i]:
+            win = sorted(months[max(0, i - WINDOW): i + WINDOW])
+            booked += 1
+            late += win[len(win) // 2] > months[i]
+    return booked, late
+
+
 def results(con) -> list[Result]:
     out = []
     per = con.execute("SELECT BEGDATE, ENDDATE, CLOSED FROM MLIST ORDER BY BEGDATE").fetchall()
@@ -84,6 +99,8 @@ def results(con) -> list[Result]:
         same, back, n = back_dated(con, t)
         out.append(Result("periods", f"{t}: entered in the same month as neighbouring entries", same, n,
                           note=f"{back:,} entered into an earlier month"))
+    booked, late = vat_booked_later(con)
+    out.append(Result("periods", "PIMAS: VAT bills booked in a later month were entered after their own month", late, booked))
     return out
 
 

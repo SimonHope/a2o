@@ -100,6 +100,7 @@ each section and with `run_all.py --all`.
 | W3 | sales: AFTERTAX = BEFORETAX + TAX | 100.00% | 144,460 / 144,460 |
 | W3 | sales: CASHAMT + CHKAMT + DUEAMT = AFTERTAX | 100.00% | 146,212 / 146,212 |
 | W3 | sales: credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE; no RE: same day) | 97.24% | 131,076 / 134,794 |
+| W3 | sales: credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE; no RE: same day), since 2023 | 99.75% | 63,229 / 63,386 |
 | W3 | sales: same, bills since 2023 | 99.75% | 63,229 / 63,386 |
 | W3 | sales: VAT excl.: TAX = round(BEFORETAX x VAT%, 2) | 99.99% | 9,200 / 9,201 |
 | W3 | sales: VAT incl.: BEFORETAX = round(AFTERTAX x 100/(100+VAT), 2) | 100.00% | 1,751 / 1,751 |
@@ -118,6 +119,7 @@ each section and with `run_all.py --all`.
 | W3 | purchases: AFTERTAX = BEFORETAX + TAX | 100.00% | 251,125 / 251,125 |
 | W3 | purchases: CASHAMT + CHKAMT + DUEAMT = AFTERTAX | 99.97% | 262,092 / 262,158 |
 | W3 | purchases: credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE; no RE: same day) | 88.88% | 197,945 / 222,706 |
+| W3 | purchases: credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE; no RE: same day), since 2023 | 99.92% | 110,222 / 110,306 |
 | W3 | purchases: same, bills since 2023 | 99.92% | 110,222 / 110,306 |
 | W3 | purchases: VAT excl.: TAX = round(BEFORETAX x VAT%, 2) | 99.97% | 10,811 / 10,814 |
 | W3 | purchases: VAT incl.: BEFORETAX = round(AFTERTAX x 100/(100+VAT), 2) | 99.99% | 11,032 / 11,033 |
@@ -197,6 +199,7 @@ each section and with `run_all.py --all`.
 | W10 | PIMAS: JOURDATE = BILLDATE | 97.25% | 257,326 / 264,602 |
 | W10 | SIMAS: entered in the same month as neighbouring entries | 97.84% | 142,707 / 145,859 |
 | W10 | PIMAS: entered in the same month as neighbouring entries | 98.29% | 259,721 / 264,244 |
+| W10 | PIMAS: VAT bills booked in a later month were entered after their own month | 99.75% | 407 / 408 |
 | W11 | module grants are full read/write/print (RWP) | 99.87% | 772 / 773 |
 | W11 | people with module rights are current employees (PSMAS) | 91.67% | 11 / 12 |
 
@@ -1320,6 +1323,7 @@ rules:
 | Sales: `JOURDATE` = `BILLDATE`, or the **1st of the next month** for non-VAT bills dated after the 24th | **97.41%** (142,540 / 146,330) |
 | Sales: `JOURDATE` = `BILLDATE` (no cut-off) | 80.47% |
 | Purchases: `JOURDATE` = `BILLDATE` | 97.25% |
+| VAT purchases booked in a later month were entered after their own month (since 2022) | **99.75%** (407 / 408) |
 
 - Non-VAT sales dated the 25th–31st are booked into the next month: 83–89% of them, against about
   7% on the 20th–24th.
@@ -1348,7 +1352,8 @@ than the typical month of the 200 documents entered around it was entered into a
 - **Period locking is new:** close a month (or VAT month) once the VAT return is filed, and after
   that allow only corrections with an audit trail. Today nothing stops edits to old months.
 - **Keep the billing period** (25th to 24th) separate from the **VAT/calendar month**:
-  - VAT reports use the bill date.
+  - The sales VAT report uses the bill date. The purchase VAT report uses the month of `JOURDATE`, which is the
+    bill's own month, or a later one when the bill came too late for that month's return.
   - Billing and due dates use the cut-off.
 - **Record who entered or changed what, and when.** KAcc has no entry time-stamp at all.
 - There's no general ledger to migrate (W1).

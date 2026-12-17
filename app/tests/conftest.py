@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 HEAD = """ID INTEGER, JOURMODE TEXT, JOURTYPE TEXT, BILLTYPE TEXT, BILLDATE TEXT, BILLNO TEXT, TAXIC TEXT, DEDUCT REAL,
     BEFORETAX REAL, VAT INTEGER, TAX REAL, AFTERTAX REAL, ACCTNO TEXT, ACCTNAME TEXT, ADDR1 TEXT, ADDR2 TEXT, PO TEXT,
-    SALE TEXT, TERM INTEGER, DUEDATE TEXT, REMARKS TEXT, CANCELED TEXT, CASHED TEXT, RE TEXT, NOTENO TEXT"""
+    SALE TEXT, TERM INTEGER, DUEDATE TEXT, REMARKS TEXT, CANCELED TEXT, CASHED TEXT, RE TEXT, NOTENO TEXT, JOURDATE TEXT"""
 NOTE = """ID INTEGER, JOURMODE TEXT, JOURTYPE TEXT, NOTEDATE TEXT, NOTENO TEXT, ACCTNO TEXT, ACCTNAME TEXT, ADDR1 TEXT, ADDR2 TEXT,
     BILLCNT INTEGER, BILLAMT REAL, CANCELED TEXT"""
 LINE = """ID INTEGER, JOURTYPE TEXT, BILLDATE TEXT, BILLNO TEXT, LINE INTEGER, BCODE TEXT, DETAIL TEXT, QTY REAL, UI TEXT,
@@ -33,8 +33,8 @@ def party(i, code, name, mode="2", term=None):
     return (i, mode, code, name, "99/9", None, "02-000", None, None, None, None, term, None, "N")
 
 
-def head(i, no, day, total, acct="C1", name="ร้านทดสอบ", mode="2", canceled="N", re=None, note=None):
-    return (i, mode, "SJ", "1", day, no, "N", 0.0, total, 0, 0.0, total, acct, name, None, None, None, "นก", 30, None, None, canceled, "N", re, note)
+def head(i, no, day, total, acct="C1", name="ร้านทดสอบ", mode="2", canceled="N", re=None, note=None, jour=None):
+    return (i, mode, "SJ", "1", day, no, "N", 0.0, total, 0, 0.0, total, acct, name, None, None, None, "นก", 30, None, None, canceled, "N", re, note, jour or day)
 
 
 def line(i, no, day, n, amount, acct="C1"):

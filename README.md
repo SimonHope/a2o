@@ -31,6 +31,8 @@ uv run --env-file .env python -m kacc_web.users add <username> "<display name>"
   will give the same numbers to real bills.
 - Printing uses the browser's print dialog: choose the continuous-paper printer, 100% scale, no margins and no
   headers. The positions still have to be fitted to the real paper (TRACKER.md, Phase 2).
+- Reports print on plain A4 from the same dialog, or download as Excel. The VAT reports need the customers' and suppliers'
+  tax IDs, which KAcc's backup doesn't have, and the company's own details (`COMPANY_*` in `.env`).
 - What each role may open and change is in `kacc_web/roles.py`.
 - Tests use their own database with made-up bills: `uv run --env-file .env pytest`.
 - Working on the pages: `docker compose up -d db`, then `uv run --env-file .env uvicorn kacc_web.main:app --reload`

@@ -2,8 +2,9 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, type Bill, type BillData, type Kind, type Line, type Made, useApi, useSubmit } from "./api";
 import { PARTY, Tags } from "./BillSearch";
 import { noteUrl } from "./Billing";
-import { discounts, num, thaiDate, thaiTime } from "./format";
+import { discounts, num, thaiDate, thaiMonth, thaiTime } from "./format";
 import { Paper } from "./Paper";
+import { ReturnPaper } from "./ReturnPaper";
 
 export function BillPage({ kind, canEdit, canSeeNotes }: { kind: Kind; canEdit?: boolean; canSeeNotes?: boolean }) {
   const [params] = useSearchParams();
@@ -22,7 +23,7 @@ export function BillPage({ kind, canEdit, canSeeNotes }: { kind: Kind; canEdit?:
     <>
       <div className="actions">
         <button type="button" className="quiet" onClick={back}>กลับไปหน้าค้นหา</button>
-        {data?.sale && <button type="button" onClick={() => window.print()}>พิมพ์</button>}
+        {(data?.sale || data?.purchase?.is_return) && <button type="button" onClick={() => window.print()}>พิมพ์</button>}
         {reusable && <Link className="button quiet" to={`/${kind}/new?${from}`}>ทำบิลใหม่จากบิลนี้</Link>}
         {reusable && bill?.billtype === "1" && !bill.canceled && (
           <Link className="button quiet" to={`/${kind}/new?${from}&return=1`}>{kind === "sales" ? "ลดหนี้ / รับคืน" : "ลดหนี้ / ส่งคืน"}</Link>
@@ -39,6 +40,7 @@ export function BillPage({ kind, canEdit, canSeeNotes }: { kind: Kind; canEdit?:
           )}
           {data.bills.map((b, i) => <Head key={i} bill={b} kind={kind} />)}
           <Lines lines={data.lines} />
+          {data.purchase?.taxed && <p className="card">อยู่ในรายงานภาษีซื้อเดือน {thaiMonth(data.purchase.vat_month)}</p>}
           {data.purchase && data.purchase.orders.length > 0 && (
             <p className="card">รับของตามใบสั่งซื้อ {data.purchase.orders.map((o) => <Link key={o.id} className="tag" to={`/orders/${o.id}`}>{o.number}</Link>)}</p>
           )}
@@ -47,6 +49,7 @@ export function BillPage({ kind, canEdit, canSeeNotes }: { kind: Kind; canEdit?:
           )}
           {made && <Issued kind={kind} made={made} canCancel={Boolean(canEdit)} onDone={reload} />}
           {data.sale && <Paper bill={data.bills[0]} lines={data.lines} sale={data.sale} />}
+          {data.purchase?.is_return && <ReturnPaper bill={data.bills[0]} lines={data.lines} purchase={data.purchase} />}
         </>
       )}
     </>
