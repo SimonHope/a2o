@@ -137,7 +137,7 @@ header .brand { padding: 0 0.5rem; }
 .logo .a { fill: none; stroke: #fff; }
 .logo circle { fill: #8fd3bf; stroke: none; }
 [data-theme="dark"] .logo .nut { fill: #1d8171; stroke: #1d8171; }
-.me { padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.me { display: grid; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
 .page { width: 100%; max-width: 1280px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .account { max-width: 25rem; margin: 10vh auto; padding: 2rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
 .account form { display: grid; gap: 1rem; }
