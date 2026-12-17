@@ -202,6 +202,12 @@ purchasing waits for the biggest open decision):
   - **Left out on purpose:** purchases by staff (purchase bills name nobody), the materials report (308), profit (no
     costing method yet), a VAT-exempt sales report (all 22 such bills since 2024 are 0 baht).
 
+- 2026-12-17: **New look, with a dark mode.** The menu is now a column on the left, grouped by work (a button on narrow
+  screens). New font (Noto Sans Thai Looped, 17 px) and calmer colours. Dark or light follows the computer until someone
+  picks one; the choice stays in that browser. Printing is always black on white. Bill lines show their labels once.
+  - Checked on 15 pages in both modes: contrast of every text at least 4.5:1, none under 15 px, and no page scrolls
+    sideways at 375, 768 or 1024 px.
+
 ## Remaining tasks
 
 ### Phase 0 follow-ups

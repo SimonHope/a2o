@@ -84,9 +84,9 @@ export function LineList({ lines, amounts, picker }: { lines: ReturnType<typeof 
   };
   const next = (e: { key: string }) => { if (e.key === "Enter") picker.current?.focus(); };
   return (
-    <ol className="lines">
+    <ol className="lines card">
       {rows.map((r, i) => (
-        <li key={r.key} className="card">
+        <li key={r.key}>
           <label className="detail">รายการที่ {i + 1}
             <input required maxLength={100} value={r.detail} onChange={(e) => set(r.key, { detail: e.target.value })} />
           </label>

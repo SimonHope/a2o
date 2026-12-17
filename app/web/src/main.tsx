@@ -1,5 +1,5 @@
-import "@fontsource/ibm-plex-sans-thai-looped/400.css";
-import "@fontsource/ibm-plex-sans-thai-looped/600.css";
+import "@fontsource/noto-sans-thai-looped/400.css";
+import "@fontsource/noto-sans-thai-looped/600.css";
 import "./style.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -14,12 +14,14 @@ import { Reports, reportsFor } from "./Reports";
 import { PurchaseForm } from "./PurchaseForm";
 import { SaleForm } from "./SaleForm";
 import { MASTERS, MasterList, MasterPage } from "./Masters";
+import { ThemeButton } from "./Theme";
 import { Users } from "./Users";
 
 function App() {
   const location = useLocation();
   const [user, setUser] = useState<User | null>();
   const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false); // only matters on narrow screens
 
   useEffect(() => {
     const signedOut = () => setUser(null);
@@ -38,20 +40,38 @@ function App() {
   const canSell = user.can_edit.includes("sales");
   const canBuy = user.can_edit.includes("purchases");
   const canBill = user.can_edit.includes("billing");
+  const masterLink = (kind: keyof typeof MASTERS) => [`/${kind}`, MASTERS[kind].title, masters.includes(kind)] as const;
+  const menu = [
+    ["ขาย", [["/sales", "บิลขาย", true], ["/billing", "วางบิล", user.can_view.includes("billing")], masterLink("customers")]],
+    ["ซื้อ", [["/purchases", "บิลซื้อ", true], ["/orders", "ใบสั่งซื้อ", true], masterLink("suppliers")]],
+    ["คลังสินค้า", [masterLink("products"), masterLink("categories")]],
+    ["ภาพรวม", [["/reports", "รายงาน", reportsFor(user).length > 0], ["/users", "ผู้ใช้", user.can_view.includes("users")]]],
+  ] as const;
   return (
     <>
       <header>
-        <nav aria-label="เมนูหลัก">
-          <NavLink to="/sales">บิลขาย</NavLink>
-          {user.can_view.includes("billing") && <NavLink to="/billing">วางบิล</NavLink>}
-          <NavLink to="/purchases">บิลซื้อ</NavLink>
-          <NavLink to="/orders">ใบสั่งซื้อ</NavLink>
-          {masters.map((kind) => <NavLink key={kind} to={`/${kind}`}>{MASTERS[kind].title}</NavLink>)}
-          {reportsFor(user).length > 0 && <NavLink to="/reports">รายงาน</NavLink>}
-          {user.can_view.includes("users") && <NavLink to="/users">ผู้ใช้</NavLink>}
-        </nav>
-        <NavLink to="/password" className="user">{user.display_name}</NavLink>
-        <button type="button" className="quiet" onClick={signOut}>ออกจากระบบ</button>
+        <button type="button" className="item menu-button" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          เมนู
+        </button>
+        <div id="menu" className={menuOpen ? "open" : undefined}>
+          <nav aria-label="เมนูหลัก" onClick={() => setMenuOpen(false)}>
+            {menu.map(([group, links]) => {
+              const shown = links.filter(([, , visible]) => visible);
+              return shown.length > 0 && (
+                <section key={group} aria-label={group}>
+                  <h2>{group}</h2>
+                  {shown.map(([to, title]) => <NavLink key={to} to={to} className="item">{title}</NavLink>)}
+                </section>
+              );
+            })}
+          </nav>
+          <div className="me">
+            <ThemeButton />
+            <NavLink to="/password" className="item" onClick={() => setMenuOpen(false)}>{user.display_name}</NavLink>
+            <button type="button" className="item" onClick={signOut}>ออกจากระบบ</button>
+          </div>
+        </div>
       </header>
       <main className="page">
         <Routes>
