@@ -44,19 +44,19 @@ BILLS = {
              UNION ALL {OLD.format(table="pimas", parties="suppliers", vat_month="coalesce(jourdate, billdate)")}) b""",
 }
 # One row per bill line. A few lines in KAcc aren't marked canceled although their bill is.
-NEW_LINES = """SELECT l.product_id, l.qty, l.amount, h.bill_date AS day, h.vat, true AS new, h.number, {party} AS name, l.detail, l.unit, l.price,
+NEW_LINES = """SELECT l.product_id, l.qty, l.amount, h.bill_date AS day, h.vat, true AS new, h.number, {party} AS name, h.{code} AS code, l.detail, l.unit, l.price,
                       ARRAY(SELECT trim_scale(d) FROM unnest(l.discounts) d WHERE d <> 0) AS discounts, l.line, h.id
                FROM {lines} l JOIN {heads} h ON h.id = {key} WHERE canceled_at IS NULL"""
-OLD_LINES = """SELECT p.id, coalesce(d.qty, 0), round(coalesce(d.amount, 0), 2), d.billdate, d.jourmode <> '2', false, d.billno, a.name,
+OLD_LINES = """SELECT p.id, coalesce(d.qty, 0), round(coalesce(d.amount, 0), 2), d.billdate, d.jourmode <> '2', false, d.billno, a.name, d.acctno,
                       coalesce(nullif(trim(d.detail), ''), d.bcode), d.ui, round(d.price, 4),
                       ARRAY(SELECT trim_scale(round(x, 2)) FROM unnest(ARRAY[discnt1, discnt2, discnt3, discnt4, discnt5]) x WHERE x <> 0), d.line, d.id
                FROM kacc9.{lines} d LEFT JOIN products p ON p.code = d.bcode LEFT JOIN {parties} a ON a.code = d.acctno
                WHERE coalesce(d.canceled, 'N') <> 'Y' AND NOT EXISTS (
                  SELECT FROM kacc9.{heads} h WHERE h.billno = d.billno AND h.acctno = d.acctno AND h.billdate = d.billdate AND h.canceled = 'Y')"""
 LINES = {
-    "sales": f"""({NEW_LINES.format(party='h.customer_name', lines='sale_lines', heads='sales', key='sale_id')}
+    "sales": f"""({NEW_LINES.format(party='h.customer_name', code='customer_code', lines='sale_lines', heads='sales', key='sale_id')}
                   UNION ALL {OLD_LINES.format(lines='sidet', heads='simas', parties='customers')}) l""",
-    "purchases": f"""({NEW_LINES.format(party='h.supplier_name', lines='purchase_lines', heads='purchases', key='purchase_id')}
+    "purchases": f"""({NEW_LINES.format(party='h.supplier_name', code='supplier_code', lines='purchase_lines', heads='purchases', key='purchase_id')}
                   UNION ALL {OLD_LINES.format(lines='pidet', heads='pimas', parties='suppliers')}) l""",
 }
 MONEY = [("before_tax", "มูลค่าสินค้า", "money"), ("tax", "ภาษี", "money"), ("total", "ยอดรวม", "money")]

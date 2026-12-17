@@ -214,6 +214,10 @@ purchasing waits for the biggest open decision):
   - The app is called **A2O**, with a logo on the menu, the sign-in page and the browser tab. The logo is a hex nut
     with an A and an O in it. The menu is light green; a colour per group was tried and taken out again.
     A button beside the logo folds the menu to a strip of icons, so wide tables get the room; the choice stays in the browser.
+  - A customer now opens on two lists: their bills, and everything they bought with the last price, the quantity and the
+    baht (returns taken off). The data form is the third tab. 46% of KAcc's sales lines have no product, so those are
+    grouped by the words on the bill. The stock role and the sales counter don't get the baht, as they have no sales totals.
+    For the 25 customers with the most lines, bills, quantities and baht equal KAcc's.
 
 ## Remaining tasks
 

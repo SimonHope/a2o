@@ -30,7 +30,7 @@ export function Search({ path, label, children }: { path: string; label: string;
       </label>
       {children}
       <button>ค้นหา</button>
-      {[...params.keys()].some((name) => name !== "page") && <Link className="button quiet" to={path}>ล้าง</Link>}
+      {[...params.keys()].some((name) => name !== "page" && name !== "view") && <Link className="button quiet" to={path}>ล้าง</Link>}
     </form>
   );
 }

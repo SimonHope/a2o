@@ -46,6 +46,7 @@ kaccount/
     │   │                     billing.py (billing notes to customers),
     │   │                     reports.py (VAT reports, summaries, price history, stock list; Excel),
     │   │                     lists.py (page, size and filter parameters of every list),
+    │   │                     customers.py (what a customer bought),
     │   │                     audit.py, load_history.py (SQLite → PostgreSQL), load_masters.py, migrations/*.sql
     │   ├── tests/            pytest on made-up bills, in a separate database
     │   └── web/              React pages (Vite)

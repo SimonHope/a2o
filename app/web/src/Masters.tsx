@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, useApi, useSubmit, type User } from "./api";
+import { CustomerSales, Tabs, type View } from "./Customer";
 import { num, thaiTime } from "./format";
 import { Pager, usePaging } from "./Pager";
 import { BOOKS, Filter, Search } from "./Search";
@@ -161,6 +162,9 @@ export function MasterPage({ kind, user }: Props) {
   const { data, error: loadError, loading, reload } = useApi<{ record: Row; history: Change[] }>(isNew ? null : `/api/${kind}/${id}`);
   const categories = useCategories(kind);
   const record = data?.record;
+  // A customer opens on the bills. The form is only hidden then, so what was typed in it isn't lost.
+  const [params] = useSearchParams();
+  const view = kind === "customers" && record ? (params.get("view") as View | null) ?? "bills" : "info";
 
   const { error, fields, busy, onSubmit } = useSubmit(async (form) => {
     setSaved(false);
@@ -191,10 +195,18 @@ export function MasterPage({ kind, user }: Props) {
       <button type="button" className="quiet" onClick={back}>กลับ</button>
       {loading && <p role="status">กำลังโหลด…</p>}
       {loadError && <p className="error" role="alert">{loadError}</p>}
+      {kind === "customers" && record && (
+        <>
+          <h1 className="customer">{record.name} <span className="code">{record.code}</span></h1>
+          <p className="muted">{[record.phone, record.mobile, `เครดิต ${record.term_days} วัน`, record.vat && "ออกบิล VAT"].filter(Boolean).join(" · ")}</p>
+          <Tabs view={view} />
+          {view !== "info" && <CustomerSales id={record.id} code={record.code} view={view} user={user} key={view} />}
+        </>
+      )}
       {/* The select can only show the saved category once the list of categories is here. */}
       {(isNew || (record && !loading)) && (kind !== "products" || categories) && (
-        <form className="card" onSubmit={onSubmit} onChange={() => setSaved(false)} key={record ? `${record.id}.${record.version}` : "new"}>
-          <h1>{record ? record.name : `เพิ่ม${master.noun}`}</h1>
+        <form className="card" hidden={view !== "info"} onSubmit={onSubmit} onChange={() => setSaved(false)} key={record ? `${record.id}.${record.version}` : "new"}>
+          {!(kind === "customers" && record) && <h1>{record ? record.name : `เพิ่ม${master.noun}`}</h1>}
           {canEdit && user.trial && <p className="notice">ช่วงทดลอง: KAcc ยังเป็นข้อมูลหลัก สิ่งที่แก้ที่นี่จะถูกแทนด้วยข้อมูล KAcc ตอนโหลดครั้งถัดไป</p>}
           <fieldset disabled={!canEdit}>
             <div className="fields">
@@ -249,7 +261,7 @@ export function MasterPage({ kind, user }: Props) {
       )}
       {kind === "products" && record && <Stock id={record.id} canCount={canEdit} />}
       {data && data.history.length > 0 && (
-        <section className="card">
+        <section className="card" hidden={view !== "info"}>
           <h2>ประวัติการแก้ไข</h2>
           <ol className="history">
             {data.history.map((h, i) => (

@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, billing, masters, orders, purchases, reports, sales, stock, users
+from . import auth, billing, customers, masters, orders, purchases, reports, sales, stock, users
 from .db import migrate, pool
 from .lists import Book, Page, Size, Words
 
@@ -29,7 +29,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="kacc-web", lifespan=lifespan)
-for module in (auth, billing, masters, orders, purchases, reports, sales, stock, users):
+for module in (auth, billing, customers, masters, orders, purchases, reports, sales, stock, users):
     app.include_router(module.router)
 
 
@@ -57,16 +57,17 @@ def list_bills(
     date_to: date | None = None,
     book: Book | None = None,
     status: Literal["normal", "return", "canceled"] | None = None,
+    acct: Words = "",
     page: Page = 1,
     size: Size = 50,
 ) -> dict[str, Any]:
-    """Bills by number, customer/supplier code or name, and bill date. Newest first."""
+    """Bills by number, customer/supplier code or name, and bill date. `acct` is one exact code. Newest first."""
     old = f"""SELECT id, NULL::bigint AS new_id, billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax,
                      aftertax, coalesce(canceled, 'N') = 'Y' AS canceled FROM {TABLES[kind][0]}"""
     new = f"""UNION ALL SELECT id, new_id, billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax,
                      aftertax, canceled FROM ({NEW[kind]}) s"""
     head = f"({old} {new}) b"
-    where, params = ["true"], {"q": q.strip().lower(), "from": date_from, "to": date_to}
+    where, params = ["true"], {"q": q.strip().lower(), "from": date_from, "to": date_to, "acct": acct}
     if params["q"]:
         where.append(
             "(strpos(lower(billno), %(q)s) > 0 OR strpos(lower(acctname), %(q)s) > 0 OR lower(acctno) = %(q)s)"
@@ -75,6 +76,8 @@ def list_bills(
         where.append("billdate >= %(from)s")
     if date_to:
         where.append("billdate <= %(to)s")
+    if acct:
+        where.append("acctno = %(acct)s")
     if book:
         where.append(f"jourmode IS {'NOT' if book == 'nonvat' else ''} DISTINCT FROM '2'")
     if status:

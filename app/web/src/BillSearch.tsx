@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Pager, usePaging } from "./Pager";
 import { BOOKS, DateRange, Filter, Search } from "./Search";
@@ -17,14 +18,6 @@ export function Tags({ bill }: { bill: BillRow }) {
 }
 
 export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean }) {
-  const [params] = useSearchParams();
-  const paging = usePaging();
-  const { data, error, loading } = useApi<BillList>(`/api/bills/${kind}?${params}&size=${paging.size}`);
-
-  const from = params.get("date_from");
-  const to = params.get("date_to");
-  const range = [from && `ตั้งแต่ ${thaiDate(from)}`, to && `ถึง ${thaiDate(to)}`].filter(Boolean).join(" ");
-
   return (
     <>
       <div className="title">
@@ -37,7 +30,25 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
           </div>
         )}
       </div>
-      <Search path={`/${kind}`} label={`เลขที่บิล ชื่อหรือรหัส${PARTY[kind]}`}>
+      <BillResults kind={kind} path={`/${kind}`} label={`เลขที่บิล ชื่อหรือรหัส${PARTY[kind]}`} />
+    </>
+  );
+}
+
+/** The filters, the table and the pages. With `acct` only the bills of that customer or supplier. */
+export function BillResults({ kind, path, label, acct, children }: { kind: Kind; path: string; label: string; acct?: string; children?: ReactNode }) {
+  const [params] = useSearchParams();
+  const paging = usePaging();
+  const { data, error, loading } = useApi<BillList>(`/api/bills/${kind}?${params}&size=${paging.size}${acct ? `&acct=${encodeURIComponent(acct)}` : ""}`);
+
+  const from = params.get("date_from");
+  const to = params.get("date_to");
+  const range = [from && `ตั้งแต่ ${thaiDate(from)}`, to && `ถึง ${thaiDate(to)}`].filter(Boolean).join(" ");
+
+  return (
+    <>
+      <Search path={path} label={label}>
+        {children}
         <DateRange />
         <Filter name="book" label="ประเภท" options={BOOKS} />
         <Filter name="status" label="สถานะ" options={[["normal", "บิลปกติ"], ["return", "คืนสินค้า"], ["canceled", "ยกเลิก"]]} />
@@ -59,7 +70,7 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
               <tr>
                 <th scope="col">วันที่</th>
                 <th scope="col">เลขที่บิล</th>
-                <th scope="col">{PARTY[kind]}</th>
+                {!acct && <th scope="col">{PARTY[kind]}</th>}
                 <th scope="col">ประเภท</th>
                 <th scope="col" className="num">ก่อนภาษี</th>
                 <th scope="col" className="num">ภาษี</th>
@@ -71,7 +82,7 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
                 <tr key={i} className={b.canceled ? "canceled" : undefined}>
                   <td className="nowrap">{thaiDate(b.billdate)}</td>
                   <td className="nowrap"><Link to={billUrl(kind, b)}>{b.billno}</Link></td>
-                  <td className="name">{b.acctname} <span className="code">{b.acctno}</span></td>
+                  {!acct && <td className="name">{b.acctname} <span className="code">{b.acctno}</span></td>}
                   <td className="nowrap"><Tags bill={b} /></td>
                   <td className="num">{num(b.beforetax)}</td>
                   <td className="num">{num(b.tax)}</td>
@@ -87,7 +98,7 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
   );
 }
 
-function billUrl(kind: Kind, b: BillRow) {
+export function billUrl(kind: Kind, b: Pick<BillRow, "new_id" | "billno" | "acctno">) {
   if (b.new_id) return `/${kind}/bill?id=${b.new_id}`;
   // A purchase number is the supplier's own, so it only identifies a bill together with the supplier.
   const key = new URLSearchParams(kind === "sales" ? { no: b.billno } : { no: b.billno, acct: b.acctno ?? "" });
