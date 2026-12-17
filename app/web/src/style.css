@@ -108,10 +108,9 @@ header { --border: var(--side-border); --hover: var(--side-hover); }
 header { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 0.75rem; overflow-y: auto; padding: 1rem 0.75rem; background: var(--side); border-right: 1px solid var(--border); }
 #menu { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
 header nav { display: grid; gap: 1rem; }
-header h2 { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; padding: 0.1rem 0.75rem; border-radius: 8px; }
-header h2 svg { color: var(--primary); }
-header section .item { width: auto; margin-left: 1.25rem; gap: 0.75rem; }
-header section .item::before { content: ""; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--primary); }
+header h2 { margin-bottom: 0.25rem; padding: 0.1rem 0.75rem; }
+header section .item { width: auto; margin-left: 0.75rem; }
+header section .item:not(.active) .icon { color: var(--primary); }
 .item {
   width: 100%;
   min-height: 44px;
@@ -129,8 +128,8 @@ header section .item::before { content: ""; width: 0.4rem; height: 0.4rem; borde
 }
 .item:hover { background: var(--hover); }
 .item.active { color: var(--primary-strong); background: var(--side-active); font-weight: 600; }
-header svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.menu-button, .hide-button { display: none; }
+.icon { flex: none; width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-button, .fold-button { display: none; }
 .brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.35rem; font-weight: 600; line-height: 1.5; color: var(--text); text-decoration: none; }
 header .brand { padding: 0 0.5rem; }
 .account .brand { margin-bottom: 1.5rem; }
@@ -239,13 +238,15 @@ tr.sum td { font-weight: 600; background: var(--soft); color: var(--text); font-
 .paper { display: none; }
 
 @media (min-width: 1001px) {
-  .hide-button { display: flex; position: absolute; top: 0.5rem; right: 0.5rem; width: auto; }
-  /* Hidden, the menu leaves a strip with the logo and the button, and the page gets the room. */
-  #root:has(> .narrow) { grid-template-columns: 4rem minmax(0, 1fr); }
+  .fold-button { display: flex; position: absolute; top: 0.5rem; right: 0.5rem; width: auto; }
+  /* Folded, the menu is a strip of icons, and the page gets the room. The words stay for screen readers. */
+  #root:has(> .narrow) { grid-template-columns: 4.25rem minmax(0, 1fr); }
   .narrow { align-items: center; }
-  .narrow #menu { display: none; }
-  .narrow .brand { font-size: 0; gap: 0; padding: 0; }
-  .narrow .hide-button { position: static; }
+  .narrow .brand, .narrow .item { gap: 0; padding: 0; font-size: 0; }
+  .narrow .item { width: 2.75rem; margin: 0; justify-content: center; }
+  .narrow .fold-button { position: static; }
+  .narrow h2 { display: none; }
+  .narrow section + section { padding-top: 0.4rem; border-top: 1px solid var(--border); }
   .narrow + .page { max-width: 1600px; }
 }
 /* With a mouse the menu can be tighter, so it fits a small laptop screen. */

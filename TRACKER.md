@@ -213,7 +213,7 @@ purchasing waits for the biggest open decision):
     category, VAT or not on customers and suppliers. Not done: a stock filter on the product list (the stock report has it).
   - The app is called **A2O**, with a logo on the menu, the sign-in page and the browser tab. The logo is a hex nut
     with an A and an O in it. The menu is light green; a colour per group was tried and taken out again.
-    A button beside the logo hides the menu, so wide tables get the room; the choice stays in the browser.
+    A button beside the logo folds the menu to a strip of icons, so wide tables get the room; the choice stays in the browser.
 
 ## Remaining tasks
 

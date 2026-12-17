@@ -14,6 +14,7 @@ import { Reports, reportsFor } from "./Reports";
 import { PurchaseForm } from "./PurchaseForm";
 import { SaleForm } from "./SaleForm";
 import { MASTERS, MasterList, MasterPage } from "./Masters";
+import { Icon, type IconName } from "./Icon";
 import { Logo } from "./Logo";
 import { ThemeButton } from "./Theme";
 import { Users } from "./Users";
@@ -23,7 +24,7 @@ function App() {
   const [user, setUser] = useState<User | null>();
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false); // only matters on narrow screens
-  const [menuHidden, setMenuHidden] = useState(localStorage.menu === "hidden"); // only on wide ones, kept in this browser
+  const [narrow, setNarrow] = useState(localStorage.menu === "narrow"); // only on wide ones, kept in this browser
 
   useEffect(() => {
     const signedOut = () => setUser(null);
@@ -40,46 +41,45 @@ function App() {
   const signOut = () => api("/api/logout", { body: {} }).then(() => setUser(null), (e: Error) => alert(e.message));
   const masters = (Object.keys(MASTERS) as (keyof typeof MASTERS)[]).filter((kind) => user.can_view.includes(kind));
   const toggleMenu = () => {
-    localStorage.menu = menuHidden ? "shown" : "hidden";
-    setMenuHidden(!menuHidden);
+    localStorage.menu = narrow ? "wide" : "narrow";
+    setNarrow(!narrow);
   };
   const canSell = user.can_edit.includes("sales");
   const canBuy = user.can_edit.includes("purchases");
   const canBill = user.can_edit.includes("billing");
-  const masterLink = (kind: keyof typeof MASTERS) => [`/${kind}`, MASTERS[kind].title, masters.includes(kind)] as const;
+  const masterLink = (kind: keyof typeof MASTERS, icon: IconName) => [`/${kind}`, MASTERS[kind].title, icon, masters.includes(kind)] as const;
   const menu = [
-    ["ขาย", "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6", [["/sales", "บิลขาย", true], ["/billing", "วางบิล", user.can_view.includes("billing")], masterLink("customers")]],
-    ["ซื้อ", "M3 4h2l2.5 11h10L20 7H6M9 19.5h.01M16 19.5h.01", [["/purchases", "บิลซื้อ", true], ["/orders", "ใบสั่งซื้อ", true], masterLink("suppliers")]],
-    ["คลังสินค้า", "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9", [masterLink("products"), masterLink("categories")]],
-    ["ภาพรวม", "M4 20h16M7 16v-5M12 16V5M17 16v-8", [["/reports", "รายงาน", reportsFor(user).length > 0], ["/users", "ผู้ใช้", user.can_view.includes("users")]]],
+    ["ขาย", [["/sales", "บิลขาย", "receipt", true], ["/billing", "วางบิล", "envelope", user.can_view.includes("billing")], masterLink("customers", "people")]],
+    ["ซื้อ", [["/purchases", "บิลซื้อ", "cart", true], ["/orders", "ใบสั่งซื้อ", "clipboard", true], masterLink("suppliers", "truck")]],
+    ["คลังสินค้า", [masterLink("products", "box"), masterLink("categories", "grid")]],
+    ["ภาพรวม", [["/reports", "รายงาน", "chart", reportsFor(user).length > 0], ["/users", "ผู้ใช้", "userCheck", user.can_view.includes("users")]]],
   ] as const;
   return (
     <>
-      <header className={menuHidden ? "narrow" : undefined}>
+      <header className={narrow ? "narrow" : undefined}>
         <Link to="/sales" className="brand" onClick={() => setMenuOpen(false)}><Logo /></Link>
-        <button type="button" className="item hide-button" aria-label={menuHidden ? "แสดงเมนู" : "ซ่อนเมนู"} title={menuHidden ? "แสดงเมนู" : "ซ่อนเมนู"} aria-expanded={!menuHidden} aria-controls="menu" onClick={toggleMenu}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={`M4 4h16v16H4zM9 4v16${menuHidden ? "M13 9l3 3-3 3" : "M16 9l-3 3 3 3"}`} /></svg>
+        <button type="button" className="item fold-button" aria-label={narrow ? "ขยายเมนู" : "ย่อเมนู"} title={narrow ? "ขยายเมนู" : "ย่อเมนู"} aria-expanded={!narrow} aria-controls="menu" onClick={toggleMenu}>
+          <Icon name={narrow ? "unfold" : "fold"} />
         </button>
         <button type="button" className="item menu-button" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-          เมนู
+          <Icon name="menu" />เมนู
         </button>
         <div id="menu" className={menuOpen ? "open" : undefined}>
           <nav aria-label="เมนูหลัก" onClick={() => setMenuOpen(false)}>
-            {menu.map(([group, icon, links]) => {
-              const shown = links.filter(([, , visible]) => visible);
+            {menu.map(([group, links]) => {
+              const shown = links.filter(([, , , visible]) => visible);
               return shown.length > 0 && (
                 <section key={group} aria-label={group}>
-                  <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{group}</h2>
-                  {shown.map(([to, title]) => <NavLink key={to} to={to} className="item">{title}</NavLink>)}
+                  <h2>{group}</h2>
+                  {shown.map(([to, title, icon]) => <NavLink key={to} to={to} className="item" title={narrow ? title : undefined}><Icon name={icon} />{title}</NavLink>)}
                 </section>
               );
             })}
           </nav>
           <div className="me">
-            <ThemeButton />
-            <NavLink to="/password" className="item" onClick={() => setMenuOpen(false)}>{user.display_name}</NavLink>
-            <button type="button" className="item danger" onClick={signOut}>ออกจากระบบ</button>
+            <ThemeButton narrow={narrow} />
+            <NavLink to="/password" className="item" title={narrow ? user.display_name : undefined} onClick={() => setMenuOpen(false)}><Icon name="user" />{user.display_name}</NavLink>
+            <button type="button" className="item danger" title={narrow ? "ออกจากระบบ" : undefined} onClick={signOut}><Icon name="signOut" />ออกจากระบบ</button>
           </div>
         </div>
       </header>
