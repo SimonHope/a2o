@@ -14,6 +14,9 @@ const formats = {
 
 export const thaiDate = (iso: string | null) => (iso ? dateFormat.format(new Date(iso)).replace("พ.ศ. ", "") : "–");
 
+const timeFormat = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", { dateStyle: "medium", timeStyle: "short" });
+export const thaiTime = (iso: string) => timeFormat.format(new Date(iso));
+
 /** Formats the server's decimal text directly, without turning it into a float first. */
 export const num = (value: string | null, as: keyof typeof formats = "money") =>
   value === null ? "–" : formats[as].format(value as `${number}`);

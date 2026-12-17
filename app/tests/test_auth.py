@@ -6,14 +6,14 @@ from kacc_web import users
 LOGIN = {"username": "somchai", "password": "first-password"}
 
 
-@pytest.mark.parametrize("url", ["/api/me", "/api/bills/sales", "/api/bills/purchases", "/api/bills/sales/detail?no=BN1"])
+@pytest.mark.parametrize("url", ["/api/me", "/api/bills/sales", "/api/bills/purchases", "/api/bills/sales/detail?no=BN1", "/api/products", "/api/users"])
 def test_signed_out_sees_nothing(client, url):
     assert client.get(url).status_code == 401
 
 
 def test_temporary_password_must_be_changed_first(client):
     r = client.post("/api/login", json=LOGIN)
-    assert r.json() == {"username": "somchai", "display_name": "สมชาย", "must_change_password": True}
+    assert r.json()["must_change_password"] and "password_hash" not in r.json()
     assert "HttpOnly" in r.headers["set-cookie"] and "SameSite=strict" in r.headers["set-cookie"]
     assert client.get("/api/bills/sales").status_code == 403
 

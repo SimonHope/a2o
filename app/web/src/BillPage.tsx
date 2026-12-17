@@ -99,7 +99,7 @@ function Lines({ lines }: { lines: Line[] }) {
             <tr key={i} className={l.canceled ? "canceled" : undefined}>
               <td className="num">{l.line}</td>
               <td className="nowrap">{l.bcode}</td>
-              <td>{l.detail}{l.canceled && <> <span className="tag danger">ยกเลิก</span></>}</td>
+              <td className="name">{l.detail}{l.canceled && <> <span className="tag danger">ยกเลิก</span></>}</td>
               <td className="num">{num(l.qty, "quantity")}</td>
               <td>{l.ui}</td>
               <td className="num">{num(l.price, "price")}</td>

@@ -8,6 +8,8 @@ import { Login, NewPassword } from "./Account";
 import { api, SIGNED_OUT, type User } from "./api";
 import { BillPage } from "./BillPage";
 import { BillSearch } from "./BillSearch";
+import { MASTERS, MasterList, MasterPage } from "./Masters";
+import { Users } from "./Users";
 
 function App() {
   const [user, setUser] = useState<User | null>();
@@ -26,12 +28,15 @@ function App() {
     return <NewPassword onDone={() => setUser({ ...user, must_change_password: false })} />;
 
   const signOut = () => api("/api/logout", { body: {} }).then(() => setUser(null), (e: Error) => alert(e.message));
+  const masters = (Object.keys(MASTERS) as (keyof typeof MASTERS)[]).filter((kind) => user.can_view.includes(kind));
   return (
     <>
       <header>
         <nav aria-label="เมนูหลัก">
           <NavLink to="/sales">บิลขาย</NavLink>
           <NavLink to="/purchases">บิลซื้อ</NavLink>
+          {masters.map((kind) => <NavLink key={kind} to={`/${kind}`}>{MASTERS[kind].title}</NavLink>)}
+          {user.can_view.includes("users") && <NavLink to="/users">ผู้ใช้</NavLink>}
         </nav>
         <NavLink to="/password" className="user">{user.display_name}</NavLink>
         <button type="button" className="quiet" onClick={signOut}>ออกจากระบบ</button>
@@ -42,6 +47,13 @@ function App() {
           <Route path="/sales/bill" element={<BillPage kind="sales" />} />
           <Route path="/purchases" element={<BillSearch key="purchases" kind="purchases" />} />
           <Route path="/purchases/bill" element={<BillPage kind="purchases" />} />
+          {masters.map((kind) => (
+            <Route key={kind} path={`/${kind}`}>
+              <Route index element={<MasterList key={kind} kind={kind} canEdit={user.can_edit.includes(kind)} />} />
+              <Route path=":id" element={<MasterPage key={kind} kind={kind} canEdit={user.can_edit.includes(kind)} />} />
+            </Route>
+          ))}
+          {user.can_view.includes("users") && <Route path="/users" element={<Users me={user.id} />} />}
           <Route path="/password" element={<NewPassword />} />
           <Route path="*" element={<Navigate to="/sales" replace />} />
         </Routes>

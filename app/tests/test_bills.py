@@ -66,7 +66,7 @@ def test_load_copies_exact_values_but_no_kacc_users(app_client):
     with psycopg.connect() as con:
         tables = {r[0] for r in con.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'kacc9'")}
         assert tables == {t.lower() for t in load_history.TABLES}
-        assert con.execute("SELECT costnet FROM kacc9.icmas").fetchone() == (Decimal("12.3456"),)
+        assert con.execute("SELECT costnet FROM kacc9.icmas WHERE id = 1").fetchone() == (Decimal("12.3456"),)
 
 
 def test_reloading_keeps_accounts(signed_in, sqlite_file):

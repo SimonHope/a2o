@@ -1,5 +1,6 @@
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Pager } from "./Pager";
 import { type BillList, type BillRow, type Kind, useApi } from "./api";
 import { num, thaiDate } from "./format";
 
@@ -18,19 +19,11 @@ export function Tags({ bill }: { bill: BillRow }) {
 export function BillSearch({ kind }: { kind: Kind }) {
   const [params, setParams] = useSearchParams();
   const { data, error, loading } = useApi<BillList>(`/api/bills/${kind}?${params}`);
-  const page = Number(params.get("page") ?? 1);
-  const pages = data ? Math.ceil(data.total / data.page_size) : 0;
 
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const filled = [...new FormData(event.currentTarget)].filter(([, value]) => value) as [string, string][];
     setParams(filled);
-  };
-  const goTo = (n: number) => {
-    const next = new URLSearchParams(params);
-    next.set("page", String(n));
-    setParams(next);
-    window.scrollTo(0, 0);
   };
   const from = params.get("date_from");
   const to = params.get("date_to");
@@ -84,7 +77,7 @@ export function BillSearch({ kind }: { kind: Kind }) {
                 <tr key={i} className={b.canceled ? "canceled" : undefined}>
                   <td className="nowrap">{thaiDate(b.billdate)}</td>
                   <td className="nowrap"><Link to={billUrl(kind, b)}>{b.billno}</Link></td>
-                  <td>{b.acctname} <span className="code">{b.acctno}</span></td>
+                  <td className="name">{b.acctname} <span className="code">{b.acctno}</span></td>
                   <td className="nowrap"><Tags bill={b} /></td>
                   <td className="num">{num(b.beforetax)}</td>
                   <td className="num">{num(b.tax)}</td>
@@ -95,13 +88,7 @@ export function BillSearch({ kind }: { kind: Kind }) {
           </table>
         </div>
       )}
-      {pages > 1 && (
-        <nav className="pager" aria-label="หน้าผลการค้นหา">
-          <button type="button" className="quiet" disabled={page <= 1} onClick={() => goTo(page - 1)}>ก่อนหน้า</button>
-          <span>หน้า {page.toLocaleString("th-TH")} / {pages.toLocaleString("th-TH")}</span>
-          <button type="button" className="quiet" disabled={page >= pages} onClick={() => goTo(page + 1)}>ถัดไป</button>
-        </nav>
-      )}
+      {data && <Pager total={data.total} size={data.page_size} />}
     </>
   );
 }

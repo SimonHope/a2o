@@ -39,7 +39,8 @@ kaccount/
 └── kacc-web/                 this project
     ├── importer/             Phase 0: Backup5 → SQLite (+ verify_import.py)
     ├── app/                  the new system (FastAPI + PostgreSQL + React). How to run it: README.md
-    │   ├── kacc_web/         main.py (API), auth.py, load_history.py (SQLite → PostgreSQL), migrations/*.sql
+    │   ├── kacc_web/         main.py (API), auth.py, roles.py, masters.py (products, customers, suppliers), users.py,
+    │   │                     audit.py, load_history.py (SQLite → PostgreSQL), load_masters.py, migrations/*.sql
     │   ├── tests/            pytest on made-up bills, in a separate database
     │   └── web/              React pages (Vite)
     ├── analysis/             read-only rule checks, one script per BUSINESS_RULES section;
@@ -78,6 +79,7 @@ python3 -I analysis/forms_spec.py ../KAcc9/ASCO/Forms "../KAcc9_ตัวลู�
 docker compose up -d --build
 uv run --env-file .env pytest
 uv run --env-file .env python -m kacc_web.load_history ../data/asco.sqlite
+uv run --env-file .env python -m kacc_web.load_masters   # then products, customers, suppliers
 ```
 
 ## Key facts about KAcc data

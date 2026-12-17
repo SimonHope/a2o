@@ -16,6 +16,20 @@ LINE = """ID INTEGER, JOURTYPE TEXT, BILLDATE TEXT, BILLNO TEXT, LINE INTEGER, B
     PRICE REAL, XPRICE REAL, DISCNT1 REAL, DISCNT2 REAL, DISCNT3 REAL, DISCNT4 REAL, DISCNT5 REAL, AMOUNT REAL,
     ACCTNO TEXT, CANCELED TEXT"""
 
+PRODUCT = """ID INTEGER, BCODE TEXT, DESCR TEXT, MCODE TEXT, XCODE TEXT, ACODE TEXT, MODEL TEXT, BRAND TEXT, VENDOR TEXT,
+    UI1 TEXT, MAIN INTEGER, COSTSET1 REAL, DISCNT1 REAL, DISCNT2 REAL, DISCNT3 REAL, DISCNT4 REAL, DISCNT5 REAL,
+    COSTNET REAL, REMARKS TEXT, CANCELED TEXT, DATEUPDATE TEXT"""
+PARTY = """ID INTEGER, JOURMODE TEXT, ACCTNO TEXT, ACCTNAME TEXT, ADDR1 TEXT, ADDR2 TEXT, PHONE TEXT, MOBILE TEXT,
+    FAX TEXT, CONTACT TEXT, EMAIL TEXT, TERM INTEGER, REMARKS TEXT, CANCELED TEXT"""
+
+
+def product(i, code, name, part_no=None, price=0.0, cost=0.0, day="2025-01-01", main=12):
+    return (i, code, name, part_no, None, "ผบ", "VIOS ", "NOK", None, "ชุด", main, price, 30.0, 5.0, None, 0.0, 0.0, cost, None, "N", day)
+
+
+def party(i, code, name, mode="2", term=None):
+    return (i, mode, code, name, "99/9", None, "02-000", None, None, None, None, term, None, "N")
+
 
 def head(i, no, day, total, acct="C1", name="ร้านทดสอบ", mode="2", canceled="N"):
     return (i, mode, "SJ", "1", day, no, "N", 0.0, total, 0, 0.0, total, acct, name, None, None, None, None, 30, None, None, canceled)
@@ -31,7 +45,7 @@ def sqlite_file(tmp_path_factory):
     con = sqlite3.connect(path)
     for t, cols in {
         "SIMAS": HEAD, "PIMAS": HEAD, "SIDET": LINE, "PIDET": LINE,
-        "ICMAS": "ID INTEGER, BCODE TEXT, COSTNET REAL", "ARMAS": "ID INTEGER, ACCTNO TEXT", "APMAS": "ID INTEGER, ACCTNO TEXT",
+        "ICMAS": PRODUCT, "ICMAIN": "ID INTEGER, MAIN INTEGER, NAME TEXT", "ARMAS": PARTY, "APMAS": PARTY,
         "USERS": "ID INTEGER, PASSWORDHASHHEXA TEXT",
     }.items():
         con.execute(f"CREATE TABLE {t} ({cols})")
@@ -49,7 +63,14 @@ def sqlite_file(tmp_path_factory):
                   line(3, "BN3", "2025-01-12", 1, 10.0), line(4, "BN3", "2025-01-13", 1, 20.0)])
     add("PIMAS", [head(1, "7/1", "2025-02-01", 5.0, "S1"), head(2, "7/1", "2025-02-01", 9.0, "S2"), head(3, "8", "2026-09-01", 1.0, None)])
     add("PIDET", [line(1, "7/1", "2025-02-01", 1, 5.0, "S1"), line(2, "7/1", "2025-02-01", 1, 9.0, "S2"), line(3, "8", "2026-09-01", 1, 1.0, None)])
-    add("ICMAS", [(1, "P1", 12.3456)])
+    add("ICMAIN", [(1, 12, "อะไหล่")])
+    add("ICMAS", [
+        product(1, "P1", " ผ้าเบรก ", "04465-0D150", 1000.0, 12.3456), product(2, "P2", None, main=0),
+        product(3, "DUP", "ตัวเก่า", day="2020-01-01"), product(4, "DUP", "ตัวใหม่"),
+        product(5, "12099999", "ของรวม"),
+    ])
+    add("ARMAS", [party(1, "C1", "ร้านทดสอบ", "1", 120), party(2, "C2", "ลูกค้า 100%")])
+    add("APMAS", [party(1, "S1", "ผู้ขายทดสอบ")])
     con.commit()
     con.close()
     return str(path)
@@ -70,13 +91,13 @@ def app_client(sqlite_file):
 
 @pytest.fixture
 def client(app_client):
-    """Signed out, with one user `somchai` whose password is `first-password`."""
+    """Signed out, with one user `somchai` (an owner) whose password is `first-password`."""
     from kacc_web.auth import hash_password
 
     app_client.cookies.clear()
     with psycopg.connect() as con:
-        con.execute("DELETE FROM users")
-        con.execute("INSERT INTO users (username, display_name, password_hash) VALUES ('somchai', 'สมชาย', %s)",
+        con.execute("TRUNCATE users, audit_log, categories, products, customers, suppliers CASCADE")
+        con.execute("INSERT INTO users (username, display_name, role, password_hash) VALUES ('somchai', 'สมชาย', 'owner', %s)",
                     (hash_password("first-password"),))
     return app_client
 
@@ -87,3 +108,13 @@ def signed_in(client):
         con.execute("UPDATE users SET must_change_password = false")
     assert client.post("/api/login", json={"username": "Somchai ", "password": "first-password"}).status_code == 200
     return client
+
+
+@pytest.fixture
+def as_role(signed_in):
+    def switch(role):
+        with psycopg.connect() as con:
+            con.execute("UPDATE users SET role = %s WHERE username = 'somchai'", (role,))
+        return signed_in
+
+    return switch

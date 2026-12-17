@@ -12,13 +12,13 @@ _Last updated: 2026-12-17_
 |---|---|---|---|---|
 | 0 | Data import and checks | ✅ Done (2026-12-02) | 1–2 wk | Importer in `importer/` |
 | 1 | Work out KAcc's business rules | 🔄 Data analysis done (W1–W12, 2026-12-02); VM tests and staff questions pending | ongoing, per module | See BUSINESS_RULES.md appendices A and B. Needs a Windows VM with KAcc. |
-| 2 | Build modules (order below) | 🔄 Phase A built (2026-12-17) | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
+| 2 | Build modules (order below) | 🔄 Phases A and B built (2026-12-17) | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
 | 3 | Run both systems side by side, then switch | ⬜ Not started | 1–2 month-ends | Compare totals at each month-end |
 
 **Phase 2 build order and estimates** (reordered 2026-12-17: sales before purchasing, because
 purchasing waits for the biggest open decision):
 - **A.** ✅ Sign-in, data in PostgreSQL, read-only search of old bills
-- **B.** Master data: products, customers, suppliers, categories, staff (2–3 wk)
+- **B.** ✅ Master data: products, customers, suppliers, categories; user roles and change history
 - **C.** Sales documents, numbering, proposed prices, returns and their three main print forms (6–8 wk)
 - **D.** Purchasing, purchase orders, stock and cost (6–8 wk)
 - **E.** Billing notes, customer and supplier payments (a new process; KAcc never recorded them),
@@ -124,6 +124,20 @@ purchasing waits for the biggest open decision):
     there is nothing to separate until documents can be edited.
   - Repeated numbers (2 sales, 33 purchase) are shown as one page with every header, because their lines
     can't be told apart.
+- 2026-12-17: **Phase B built**: search, add and edit products, customers, suppliers and categories; a
+  page where the owner manages accounts; six roles; and a history of who changed what.
+  - `load_masters` filled 24,288 products, 1,437 customers, 734 suppliers and 8 categories. Every copied
+    field equals the KAcc backup's. The two catch-all codes (W5) are left out. 8 repeated product codes get
+    `-2`/`-3` on all but the last one edited.
+  - **KAcc is still the master.** Edits here are trial data: the next `load_masters --overwrite` puts KAcc's
+    values back (tax IDs and branches are kept). It refuses to run over edits without that option.
+  - **Roles** follow KAcc's module rights (W11): stock can't edit customers, the sales counter doesn't see
+    products. Added: read-only. The owner still has to confirm them (`app/kacc_web/roles.py`).
+  - The net cost follows a new list price or discount unless it's typed by hand (section C's chain).
+  - Nothing is deleted, only made inactive, and codes can't be changed (section H: KAcc's renamed codes).
+  - **Left out on purpose:** price levels 1–5, customer price level and credit limit (hardly used, W4;
+    staff question 10); stock figures and minimum stock (Phase D). Staff are the user accounts; the
+    salesperson on a bill comes with Phase C.
 
 ## Remaining tasks
 
@@ -163,8 +177,10 @@ purchasing waits for the biggest open decision):
 ### Phase 2: build
 - [x] Decide the stack: Python (FastAPI), office server, maintained in-house (2026-12-12)
 - [x] App folder, database migrations and sign-in (Phase A)
+- [x] Products, customers, suppliers, categories, roles and change history (Phase B)
+- [ ] Switch-over: run `load_masters` one last time, then remove it and the trial notice in `web/src/Masters.tsx`
 - [ ] Check that the CI workflow (`.github/workflows/app.yml`) passes after the first push
-- [ ] Before real use: HTTPS on the office server (the sign-in cookie requires it), scheduled `pg_dump`, roles, audit log
+- [ ] Before real use: HTTPS on the office server (the sign-in cookie requires it), scheduled `pg_dump`
 - [ ] Choose the office server machine, and decide remote access and off-site backups (open decisions below)
 - [ ] Build modules in the order above, each with tests from Phase 1
 - [ ] Rebuild the print forms staff really use, as PDFs (spec: FORMS.md, rules: BUSINESS_RULES F)
@@ -237,7 +253,7 @@ edited forms although W1 marks them "Ask staff". That's a hint they're still use
 | Two stock figures (VAT / non-VAT) | KAcc keeps separate stock per VAT book (BUSINESS_RULES S). Keep or merge? | Accountant + owner | Open |
 | VAT invoice numbering | Gap-free series required; keep the `BV` working-day scheme or simplify (W2) | Accountant | Open |
 | Billing cut-off and period locking | 25th–24th cycle (W3/W6/W10); per-customer cut-off? Lock a month after the VAT return? | Accountant + staff | Open |
-| Roles and permissions | Five de facto roles today (W11); confirm and add finer rights | Owner | Open |
+| Roles and permissions | Built from the five de facto roles in KAcc (W11) plus read-only. Confirm who gets which, whether the sales counter should see products, and who may see cost | Owner | Open |
 | Printing | Tax invoices, delivery notes and credit notes print onto pre-printed continuous paper (dot matrix). Reproduce the positions (FORMS.md) or move to plain A4 (BUSINESS_RULES F) | Owner | Open |
 | Customer tax IDs | Printed on tax invoices but not in the KAcc backup (BUSINESS_RULES F). Find them on the server (SERVER_CHECKLIST query 3) or collect again | IT + staff | Open |
 | Costing method | KAcc has none (only last/list cost). Choose weighted average or FIFO for cost of goods sold and stock valuation | Accounting / auditor | Open |

@@ -1,23 +1,5 @@
-import { type FormEvent, useState } from "react";
-import { api, type User } from "./api";
-
-function useSubmit(action: (form: FormData) => Promise<void>) {
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setBusy(true);
-    setError("");
-    try {
-      await action(form);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-    setBusy(false);
-  };
-  return { error, busy, onSubmit };
-}
+import { useState } from "react";
+import { api, type User, useSubmit } from "./api";
 
 export function Login({ onDone }: { onDone: (user: User) => void }) {
   const { error, busy, onSubmit } = useSubmit(async (form) =>

@@ -1,6 +1,14 @@
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
-export type User = { username: string; display_name: string; must_change_password: boolean };
+export type User = {
+  id: number;
+  username: string;
+  display_name: string;
+  role: string;
+  must_change_password: boolean;
+  can_view: string[];
+  can_edit: string[];
+};
 export type Kind = "sales" | "purchases";
 
 // Money and quantities arrive as text, so no digit is lost on the way to the screen.
@@ -50,13 +58,22 @@ export type Line = {
 
 export const SIGNED_OUT = "kacc-signed-out";
 
-export async function api<T>(url: string, options: { body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+/** `fields` says what is wrong with each field, when the server checked a form. */
+export class ApiError extends Error {
+  constructor(message: string, readonly fields: Record<string, string> = {}) {
+    super(message);
+  }
+}
+
+type Options = { method?: "POST" | "PUT"; body?: unknown; signal?: AbortSignal };
+
+export async function api<T>(url: string, options: Options = {}): Promise<T> {
   let response: Response;
   try {
     response = await fetch(url, {
       signal: options.signal,
       ...("body" in options && {
-        method: "POST",
+        method: options.method ?? "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(options.body),
       }),
@@ -67,20 +84,48 @@ export async function api<T>(url: string, options: { body?: unknown; signal?: Ab
   }
   if (response.ok) return response.status === 204 ? (undefined as T) : response.json();
   if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT));
-  const detail = (await response.json().catch(() => null))?.detail;
-  throw new Error(typeof detail === "string" ? detail : "เกิดข้อผิดพลาด กรุณาลองใหม่");
+  const problem = await response.json().catch(() => null);
+  throw new ApiError(typeof problem?.detail === "string" ? problem.detail : "เกิดข้อผิดพลาด กรุณาลองใหม่", problem?.fields);
 }
 
-/** Loads a URL. The previous result stays visible while the next one loads. */
-export function useApi<T>(url: string) {
+/** Loads a URL, or nothing for null. The previous result stays visible while the next one loads. */
+export function useApi<T>(url: string | null) {
+  const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{ url: string; data?: T; error?: string }>();
   useEffect(() => {
+    if (url === null) return;
     const abort = new AbortController();
     api<T>(url, { signal: abort.signal }).then(
       (data) => setResult({ url, data }),
       (error: Error) => abort.signal.aborted || setResult({ url, error: error.message }),
     );
     return () => abort.abort();
-  }, [url]);
-  return { data: result?.data, error: result?.error, loading: result?.url !== url };
+  }, [url, version]);
+  return {
+    data: url === null ? undefined : result?.data,
+    error: url === null ? undefined : result?.error,
+    loading: url !== null && result?.url !== url,
+    reload: () => setVersion((v) => v + 1),
+  };
+}
+
+export function useSubmit(action: (form: FormData) => Promise<void>) {
+  const [error, setError] = useState<ApiError>();
+  const [busy, setBusy] = useState(false);
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const element = event.currentTarget;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await action(new FormData(element));
+    } catch (e) {
+      const problem = e instanceof ApiError ? e : new ApiError((e as Error).message);
+      setError(problem);
+      const first = [...element.querySelectorAll<HTMLInputElement>("[name]")].find((i) => i.name in problem.fields);
+      first?.focus();
+    }
+    setBusy(false);
+  };
+  return { error: error?.message, fields: error?.fields ?? {}, busy, onSubmit };
 }

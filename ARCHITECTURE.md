@@ -1,7 +1,8 @@
 # Architecture
 
-> **Status:** Phase 0 (data import) and Phase A (`app/`: sign-in and read-only search of old bills on
-> FastAPI + PostgreSQL + React, in Docker) are built. Printing, exports, roles, the audit log, HTTPS and
+> **Status:** Phase 0 (data import) and Phases A and B (`app/`: sign-in, read-only search of old
+> bills, editable products, customers and suppliers, roles and a change history, on FastAPI + PostgreSQL +
+> React, in Docker) are built. Printing, exports, HTTPS and
 > scheduled backups are still **proposed** ([TRACKER.md](TRACKER.md#open-decisions)).
 
 ## Research tools vs the product

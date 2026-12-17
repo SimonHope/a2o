@@ -5,10 +5,11 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth
+from . import auth, masters, users
 from .db import migrate, pool
 
 DIST = Path(__file__).parent.parent / "web" / "dist"
@@ -27,7 +28,15 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="kacc-web", lifespan=lifespan)
-app.include_router(auth.router)
+for module in (auth, masters, users):
+    app.include_router(module.router)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(_, exc: RequestValidationError) -> JSONResponse:
+    """Say which fields are wrong, so the form can mark them. Our own checks bring their own message."""
+    fields = {str(e["loc"][-1]): str(e.get("ctx", {}).get("error", "ค่านี้ไม่ถูกต้อง")) for e in exc.errors()}
+    return JSONResponse({"detail": "ข้อมูลบางช่องไม่ถูกต้อง", "fields": fields}, 422)
 
 
 @app.middleware("http")

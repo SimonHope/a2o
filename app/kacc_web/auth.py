@@ -9,6 +9,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from .db import pool
+from .roles import EDIT, VIEW, allowed
 
 COOKIE = "kacc_session"
 SESSION_SECONDS = 12 * 3600
@@ -58,8 +59,23 @@ def current_user(user: Annotated[dict, Depends(signed_in)]) -> dict[str, Any]:
     return user
 
 
+def require(roles: set[str]):
+    """A dependency that lets only these roles through, and gives the route the user."""
+
+    def check(user: Annotated[dict, Depends(current_user)]) -> dict[str, Any]:
+        if user["role"] not in roles:
+            raise HTTPException(403, "บัญชีนี้ไม่มีสิทธิ์ใช้งานส่วนนี้")
+        return user
+
+    return check
+
+
 def _public(user: dict) -> dict[str, Any]:
-    return {k: user[k] for k in ("username", "display_name", "must_change_password")}
+    return {
+        **{k: user[k] for k in ("id", "username", "display_name", "role", "must_change_password")},
+        "can_view": allowed(VIEW, user["role"]),
+        "can_edit": allowed(EDIT, user["role"]),
+    }
 
 
 class Login(BaseModel):
