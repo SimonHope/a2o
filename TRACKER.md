@@ -4,7 +4,7 @@
 **Done when:** for the same month-end, the new system's trial balance, stock valuation, and
 customer and supplier balances match KAcc. Then KAcc can be retired.
 
-_Last updated: 2026-12-02_
+_Last updated: 2026-12-12_
 
 ## Phases
 
@@ -108,6 +108,9 @@ _Last updated: 2026-12-02_
   - **Git repo:** private org repo `zentisian/a20` (branch `main`, **SHA-256** object format), first
     commit 2026-12-02. `data/` and `*.sqlite` are git-ignored. The DevOps friend has access through the
     `zentisian` organization. The earlier copies `padipat-sit/a2o` and `padipat-sit/kacc-web` were deleted on 2026-12-03.
+- 2026-12-12: **Stack decided:** the backend is **Python (FastAPI)**, hosted on an **office server**, and
+  built and maintained **in-house by the project owner** with AI help. The other rows of ARCHITECTURE.md's
+  target stack (PostgreSQL, React, Docker, HTML → PDF) stay as proposed.
 
 ## Remaining tasks
 
@@ -144,7 +147,9 @@ _Last updated: 2026-12-02_
 - [ ] Export the expected results from `analysis/` as language-neutral test data once the stack is chosen
 
 ### Phase 2: build
-- [ ] Decide the stack and set up the repo, CI, database migrations and authentication
+- [x] Decide the stack: Python (FastAPI), office server, maintained in-house (2026-12-12)
+- [ ] Set up the app repo, CI, database migrations and authentication
+- [ ] Choose the office server machine, and decide remote access and off-site backups (open decisions below)
 - [ ] Build modules in the order above, each with tests from Phase 1
 - [ ] Rebuild the print forms staff really use, as PDFs (spec: FORMS.md, rules: BUSINESS_RULES F)
 - [ ] Thai tax reports in the Revenue Department format
@@ -203,9 +208,10 @@ edited forms although W1 marks them "Ask staff". That's a hint they're still use
 
 | Decision | Options | Owner | Status |
 |---|---|---|---|
-| Who builds and maintains it | In-house developers with AI help / outside contractor | Company | Open |
-| Backend stack | TypeScript (NestJS/Next.js) / Python (FastAPI house standard) | Dev lead | Open |
-| Hosting | Cloud / office server | Company | Open |
+| Who builds and maintains it | In-house developers with AI help / outside contractor | Company | **Decided 2026-12-12:** in-house, the project owner with AI help |
+| Backend stack | TypeScript (NestJS/Next.js) / Python (FastAPI house standard) | Dev lead | **Decided 2026-12-12:** Python (FastAPI) |
+| Hosting | Cloud / office server | Company | **Decided 2026-12-12:** office server |
+| Office server details | Which machine (a new one, or alongside KAcc on `kss`); access from outside the office (none / VPN); where the off-site backup copy goes | Owner + IT | Open |
 | Scope | W1 proposes ~38 modules to build, ~20 to ask about, ~30 to leave out (checklist below). Confirm, and pick the print forms | Staff interviews | Proposal ready |
 | e-Tax Invoice (Revenue Department) | Needed now / later / no | Accounting | Open |
 | Decompiling KAcc.exe | Allowed by the license? | Company / legal | Open, don't decompile until answered |
