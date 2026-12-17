@@ -11,9 +11,9 @@ from fastapi.staticfiles import StaticFiles
 
 from . import auth, billing, masters, orders, purchases, reports, sales, stock, users
 from .db import migrate, pool
+from .lists import Book, Page, Size, Words
 
 DIST = Path(__file__).parent.parent / "web" / "dist"
-PAGE_SIZE = 50
 NEW = {"sales": sales.AS_KACC, "purchases": purchases.AS_KACC}
 TABLES = {"sales": ("kacc9.simas", "kacc9.sidet"), "purchases": ("kacc9.pimas", "kacc9.pidet")}
 Kind = Literal["sales", "purchases"]
@@ -52,10 +52,13 @@ async def no_store(request, call_next):
 @app.get("/api/bills/{kind}", dependencies=[Depends(auth.current_user)])
 def list_bills(
     kind: Kind,
-    q: Annotated[str, Query(max_length=100)] = "",
+    q: Words = "",
     date_from: date | None = None,
     date_to: date | None = None,
-    page: Annotated[int, Query(ge=1, le=100_000)] = 1,
+    book: Book | None = None,
+    status: Literal["normal", "return", "canceled"] | None = None,
+    page: Page = 1,
+    size: Size = 50,
 ) -> dict[str, Any]:
     """Bills by number, customer/supplier code or name, and bill date. Newest first."""
     old = f"""SELECT id, NULL::bigint AS new_id, billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax,
@@ -72,18 +75,22 @@ def list_bills(
         where.append("billdate >= %(from)s")
     if date_to:
         where.append("billdate <= %(to)s")
+    if book:
+        where.append(f"jourmode IS {'NOT' if book == 'nonvat' else ''} DISTINCT FROM '2'")
+    if status:
+        where.append({"normal": "billtype IS DISTINCT FROM '2' AND NOT canceled", "return": "billtype = '2'", "canceled": "canceled"}[status])
     condition = " AND ".join(where)
     with pool.connection() as con:
         total = con.execute(f"SELECT count(*) AS n FROM {head} WHERE {condition}", params).fetchone()["n"]
         rows = con.execute(
             f"""SELECT new_id, billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax, aftertax, canceled
                 FROM {head} WHERE {condition}
-                ORDER BY billdate DESC, new_id DESC NULLS LAST, id DESC LIMIT {PAGE_SIZE} OFFSET {(page - 1) * PAGE_SIZE}""",
+                ORDER BY billdate DESC, new_id DESC NULLS LAST, id DESC LIMIT {size} OFFSET {(page - 1) * size}""",
             params,
         ).fetchall()
         # Sales dates are reliable; purchases contain mistyped future dates.
         as_of = con.execute("SELECT max(billdate) AS d FROM kacc9.simas").fetchone()["d"]
-    return {"total": total, "page_size": PAGE_SIZE, "as_of": as_of, "rows": rows}
+    return {"total": total, "as_of": as_of, "rows": rows}
 
 
 @app.get("/api/bills/{kind}/detail", dependencies=[Depends(auth.current_user)])

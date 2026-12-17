@@ -9,10 +9,10 @@ from pydantic import Field
 from . import audit
 from .auth import require
 from .db import pool
+from .lists import Page, Size
 from .roles import EDIT, VIEW
 from .sales import Form, Reason
 
-MOVES = 100
 router = APIRouter(prefix="/api/products/{product_id}")
 
 
@@ -22,8 +22,8 @@ class CountIn(Reason, Form):
 
 
 @router.get("/stock", dependencies=[Depends(require(VIEW["products"]))])
-def stock_card(product_id: int) -> dict[str, Any]:
-    """The newest moves, KAcc's included, each with the stock left after it. The balance is counted back from
+def stock_card(product_id: int, page: Page = 1, size: Size = 50) -> dict[str, Any]:
+    """The moves, newest first and KAcc's included, each with the stock left after it. The balance is counted back from
     today's stock, because 331 products in KAcc don't add up from the beginning (BUSINESS_RULES.md S)."""
     with pool.connection() as con:
         now = con.execute("SELECT on_hand(%(id)s, true) AS vat, on_hand(%(id)s, false) AS nonvat", {"id": product_id}).fetchone()
@@ -42,11 +42,11 @@ def stock_card(product_id: int) -> dict[str, Any]:
                         FROM kacc9.pidet d LEFT JOIN suppliers s ON s.code = acctno) d
                   JOIN (VALUES (true, '2'), (false, '0')) b (vat, other) ON d.jourmode <> b.other
                   WHERE d.bcode = (SELECT code FROM products WHERE id = %(id)s) AND coalesce(d.canceled, 'N') <> 'Y' AND d.qty <> 0)
-                SELECT vat, day, kind, doc_id, number, acct, party, qty,
+                SELECT vat, day, kind, doc_id, number, acct, party, qty, count(*) OVER () AS total,
                        CASE WHEN vat THEN %(vat)s ELSE %(nonvat)s END - coalesce(sum(qty) OVER (
                          PARTITION BY vat ORDER BY day DESC, new DESC, seq DESC
                          ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS balance
-                FROM m ORDER BY day DESC, new DESC, seq DESC LIMIT {MOVES}""",
+                FROM m ORDER BY day DESC, new DESC, seq DESC LIMIT {size} OFFSET {(page - 1) * size}""",
             {"id": product_id} | now,
         ).fetchall()
         cost = con.execute(
@@ -62,7 +62,7 @@ def stock_card(product_id: int) -> dict[str, Any]:
                ORDER BY day DESC, new DESC, id DESC LIMIT 1""",
             {"id": product_id},
         ).fetchone()
-    return now | {"moves": moves, "last_purchase": cost}
+    return now | {"moves": moves, "total": moves[0]["total"] if moves else 0, "last_purchase": cost}
 
 
 @router.post("/count", status_code=201)

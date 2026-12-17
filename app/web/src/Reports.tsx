@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { type User, useApi } from "./api";
 import { num, paperDate, thaiDate, thaiMonth } from "./format";
 import { today } from "./Lines";
+import { Pager, usePaging } from "./Pager";
 import { Picker } from "./Picker";
 
 type Column = { key: string; label: string; kind: "text" | "date" | "month" | "number" | "count" | "quantity" | "price" | "money" };
@@ -19,7 +20,6 @@ const REPORTS = {
 } as const;
 type Name = keyof typeof REPORTS;
 export const reportsFor = (user: User) => (Object.keys(REPORTS) as Name[]).filter((name) => user.can_view.includes(REPORTS[name][1]));
-const SHOWN = 500;
 
 const show = (value: Cell, kind: Column["kind"], paper = false) => {
   if (value === null || value === "") return "";
@@ -32,6 +32,7 @@ const right = (c: Column) => (["text", "date", "month"].includes(c.kind) ? undef
 
 export function Reports({ user }: { user: User }) {
   const [params, setParams] = useSearchParams();
+  const paging = usePaging();
   const names = reportsFor(user);
   const name = names.find((n) => n === params.get("report")) ?? names[0]!;
   const lastMonth = new Date(`${today().slice(0, 8)}01`);
@@ -118,22 +119,23 @@ export function Reports({ user }: { user: User }) {
             <h2 className="report-title">{data.title} <small>{data.subtitle}</small></h2>
             {data.notes.map((n) => <p key={n} className="notice">{n}</p>)}
           </section>
+          <Pager total={data.rows.length} {...paging} top />
           {data.rows.length === 0 ? <p className="empty">ไม่มีข้อมูลในช่วงที่เลือก</p> : (
             <div className="scroll" tabIndex={0} role="region" aria-label={data.title} aria-busy={loading}>
               <table>
                 <thead>
                   <tr>{data.columns.map((c) => <th key={c.key} scope="col" className={right(c)}>{c.label}</th>)}</tr>
-                  <tr className="sum">{data.columns.map((c, i) => <td key={c.key} className={right(c)}>{i === 0 ? "รวม" : c.key in data.totals ? show(data.totals[c.key]!, c.kind) : ""}</td>)}</tr>
+                  <tr className="sum">{data.columns.map((c, i) => <td key={c.key} className={right(c)}>{i === 0 ? (data.rows.length > paging.size ? "รวมทุกหน้า" : "รวม") : c.key in data.totals ? show(data.totals[c.key]!, c.kind) : ""}</td>)}</tr>
                 </thead>
                 <tbody>
-                  {data.rows.slice(0, SHOWN).map((row, i) => (
+                  {data.rows.slice((paging.page - 1) * paging.size, paging.page * paging.size).map((row, i) => (
                     <tr key={i}>{data.columns.map((c, j) => <td key={c.key} className={right(c) ?? (c.key === "name" || c.key === "label" ? "name" : "nowrap")}>{show(row[j]!, c.kind)}</td>)}</tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          {data.rows.length > SHOWN && <p className="summary">แสดง {SHOWN} จาก {data.rows.length.toLocaleString("th-TH")} แถว ยอดรวมคิดจากทุกแถว ดูครบทุกแถวได้ใน Excel หรือตอนพิมพ์</p>}
+          <Pager total={data.rows.length} {...paging} />
           <ReportPaper report={data} />
         </>
       )}

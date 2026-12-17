@@ -12,9 +12,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from . import audit
 from .auth import require
 from .db import pool
+from .lists import Book, Page, Size, Words
 from .roles import EDIT, VIEW
 
-PAGE_SIZE = 50
 router = APIRouter(prefix="/api")
 
 Text = Annotated[str, Field(max_length=200)]
@@ -159,21 +159,27 @@ def add_routes(kind: str, model: type[Record], search: str) -> None:
 
     @router.get(f"/{kind}", dependencies=[viewer])
     def list_records(
-        q: Annotated[str, Query(max_length=100)] = "",
+        q: Words = "",
         inactive: bool = False,
-        page: Annotated[int, Query(ge=1, le=100_000)] = 1,
+        book: Book | None = None,
+        category_id: int | None = None,
+        page: Page = 1,
+        size: Size = 50,
     ) -> dict[str, Any]:
-        """Every word of `q` has to appear somewhere in the record."""
+        """Every word of `q` has to appear somewhere in the record. `book` is for customers and suppliers, `category_id` for products."""
+        where = {"active = %s": None if inactive else True, "vat = %s": book and book == "vat", "category_id = %s": category_id}
+        filters = {sql: value for sql, value in where.items() if value is not None and sql.split()[0] in model.model_fields}
         words = q.lower().split()
-        condition = " AND ".join([f"strpos(lower({search}), %s) > 0"] * len(words) + ([] if inactive else ["active"])) or "true"
+        condition = " AND ".join([f"strpos(lower({search}), %s) > 0"] * len(words) + list(filters)) or "true"
+        values = [*words, *filters.values()]
         with pool.connection() as con:
-            total = con.execute(f"SELECT count(*) AS n FROM {kind} WHERE {condition}", words).fetchone()["n"]
+            total = con.execute(f"SELECT count(*) AS n FROM {kind} WHERE {condition}", values).fetchone()["n"]
             rows = con.execute(
                 f"""SELECT *{stock} FROM {kind} WHERE {condition} ORDER BY lower(code) = %s DESC, name, code
-                    LIMIT {PAGE_SIZE} OFFSET {(page - 1) * PAGE_SIZE}""",
-                [*words, q.strip().lower()],
+                    LIMIT {size} OFFSET {(page - 1) * size}""",
+                [*values, q.strip().lower()],
             ).fetchall()
-        return {"total": total, "page_size": PAGE_SIZE, "rows": rows}
+        return {"total": total, "rows": rows}
 
     @router.get(f"/{kind}/{{row_id}}", dependencies=[viewer])
     def get_record(row_id: int) -> dict[str, Any]:

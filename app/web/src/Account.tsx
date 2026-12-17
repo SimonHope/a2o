@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api, type User, useSubmit } from "./api";
+import { Logo } from "./Logo";
 
 export function Login({ onDone }: { onDone: (user: User) => void }) {
   const { error, busy, onSubmit } = useSubmit(async (form) =>
@@ -7,6 +8,7 @@ export function Login({ onDone }: { onDone: (user: User) => void }) {
   );
   return (
     <main className="account">
+      <p className="brand"><Logo /></p>
       <h1>เข้าสู่ระบบ</h1>
       <form onSubmit={onSubmit}>
         <label>

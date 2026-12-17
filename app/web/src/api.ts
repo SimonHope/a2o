@@ -29,7 +29,7 @@ export type BillRow = {
   aftertax: Num;
   canceled: boolean;
 };
-export type BillList = { total: number; page_size: number; as_of: string; rows: BillRow[] };
+export type BillList = { total: number; as_of: string; rows: BillRow[] };
 
 export type Bill = BillRow & {
   duedate: string | null;

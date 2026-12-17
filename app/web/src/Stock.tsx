@@ -1,9 +1,10 @@
 import { Link } from "react-router";
 import { api, useApi, useSubmit } from "./api";
 import { num, thaiDate } from "./format";
+import { Pager, usePaging } from "./Pager";
 
 type Move = { vat: boolean; day: string; kind: "sale" | "purchase" | "count"; doc_id: number | null; number: string; acct: string | null; party: string | null; qty: string; balance: string };
-type Card = { vat: string; nonvat: string; moves: Move[]; last_purchase: { cost: string; day: string; number: string; party: string | null; includes_vat: boolean } | null };
+type Card = { vat: string; nonvat: string; moves: Move[]; total: number; last_purchase: { cost: string; day: string; number: string; party: string | null; includes_vat: boolean } | null };
 
 const KIND = { sale: "ขาย", purchase: "ซื้อ", count: "นับสต็อก" };
 const BOOK = (vat: boolean) => (vat ? "VAT" : "ไม่มี VAT");
@@ -15,7 +16,8 @@ const link = (m: Move) => {
 };
 
 export function Stock({ id, canCount }: { id: number; canCount: boolean }) {
-  const { data, error, reload } = useApi<Card>(`/api/products/${id}/stock`);
+  const paging = usePaging();
+  const { data, error, loading, reload } = useApi<Card>(`/api/products/${id}/stock?page=${paging.page}&size=${paging.size}`);
   const count = useSubmit(async (form) => {
     await api(`/api/products/${id}/count`, {
       body: { vat: form.get("vat") === "1", counted: String(form.get("counted")).replaceAll(",", ""), reason: form.get("reason") },
@@ -35,7 +37,7 @@ export function Stock({ id, canCount }: { id: number; canCount: boolean }) {
       {canCount && (
         <details>
           <summary>ปรับตามที่นับได้</summary>
-          <form className="search" onSubmit={count.onSubmit} key={`${data.vat}/${data.nonvat}/${data.moves.length}`}>
+          <form className="search" onSubmit={count.onSubmit} key={`${data.vat}/${data.nonvat}/${data.total}`}>
             <label>สต็อก<select name="vat" defaultValue="0"><option value="0">ไม่มี VAT</option><option value="1">VAT</option></select></label>
             <label>จำนวนที่นับได้<input name="counted" inputMode="decimal" autoComplete="off" required /></label>
             <label className="wide">เหตุผล<input name="reason" maxLength={200} autoComplete="off" required /></label>
@@ -44,8 +46,9 @@ export function Stock({ id, canCount }: { id: number; canCount: boolean }) {
           <p className="error" role="alert">{count.error}</p>
         </details>
       )}
+      <Pager total={data.total} {...paging} top />
       {data.moves.length > 0 && (
-        <div className="scroll" tabIndex={0} role="region" aria-label="การเคลื่อนไหวของสต็อก">
+        <div className="scroll" tabIndex={0} role="region" aria-label="การเคลื่อนไหวของสต็อก" aria-busy={loading}>
           <table>
             <thead><tr><th scope="col">วันที่</th><th scope="col">รายการ</th><th scope="col">เลขที่บิล</th><th scope="col">ลูกค้า / ผู้ขาย</th><th scope="col">สต็อก</th><th scope="col" className="num">เข้า / ออก</th><th scope="col" className="num">คงเหลือ</th></tr></thead>
             <tbody>
@@ -64,7 +67,7 @@ export function Stock({ id, canCount }: { id: number; canCount: boolean }) {
           </table>
         </div>
       )}
-      {data.moves.length === 100 && <p className="muted">แสดง 100 รายการล่าสุด</p>}
+      <Pager total={data.total} {...paging} />
     </section>
   );
 }

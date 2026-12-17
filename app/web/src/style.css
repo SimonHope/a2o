@@ -17,6 +17,10 @@
   --warn: #7a4d00;
   --warn-soft: #fbf1dd;
   --shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  --side: #143f3a;
+  --side-border: #2f5d57;
+  --side-hover: #1c4d47;
+  --side-active: #296159;
   font: 17px/1.6 "Noto Sans Thai Looped", sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -40,6 +44,10 @@
     --warn: #ecc37a;
     --warn-soft: #352c1b;
     --shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+    --side: #10211f;
+    --side-border: #25403c;
+    --side-hover: #182e2b;
+    --side-active: #1f4640;
   }
 }
 * { box-sizing: border-box; }
@@ -90,13 +98,18 @@ input:disabled, select:disabled { color: var(--text); background: var(--bg); bor
 
 /* The menu: a column on the left, or behind a button on narrow screens. */
 #root:has(> header) { display: grid; grid-template-columns: 14rem minmax(0, 1fr); }
-header { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1rem 0.75rem; background: var(--card); border-right: 1px solid var(--border); }
-#menu { min-height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
+/* Dark green in both modes, so what is inside gets its own light text. */
+header { --text: #e6f0ee; --muted: #a9c4bf; --primary: #8bd8cd; --border: var(--side-border); --hover: var(--side-hover); --soft: var(--side-active); color: var(--text); color-scheme: dark; }
+header { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 0.75rem; overflow-y: auto; padding: 1rem 0.75rem; background: var(--side); border-right: 1px solid var(--border); }
+#menu { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; }
 header nav { display: grid; gap: 1rem; }
-header h2 { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.75rem; }
-header h2 svg { color: var(--primary); }
-header section + section { padding-top: 0.5rem; border-top: 1px solid var(--border); }
-header section .item { padding-left: 2.5rem; }
+header h2 { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; padding: 0.1rem 0.75rem; border-radius: 8px; color: var(--mark); background: var(--mark-soft); }
+header .gold { --mark: #ffdf98; --mark-soft: #5c4c1e; }
+header .blue { --mark: #bfe1fb; --mark-soft: #1f5075; }
+header .violet { --mark: #dfd0fb; --mark-soft: #4c3d75; }
+header .rose { --mark: #fccfd9; --mark-soft: #703a4b; }
+header section .item { width: auto; margin-left: 1.25rem; gap: 0.75rem; }
+header section .item::before { content: ""; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--mark); }
 .item {
   width: 100%;
   min-height: 44px;
@@ -113,9 +126,14 @@ header section .item { padding-left: 2.5rem; }
   text-decoration: none;
 }
 .item:hover { background: var(--hover); }
-.item.active { color: var(--primary); background: var(--soft); font-weight: 600; }
+.item.active { color: #fff; background: var(--soft); font-weight: 600; }
 header svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .menu-button { display: none; }
+.brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.35rem; font-weight: 600; line-height: 1.5; color: var(--text); text-decoration: none; }
+header .brand { padding: 0 0.5rem; }
+.account .brand { margin-bottom: 1.5rem; }
+.brand .logo { width: 2.1rem; fill: none; stroke: #123a35; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.logo rect { fill: #8bd8cd; stroke: none; }
 .me { padding-top: 0.75rem; border-top: 1px solid var(--border); }
 .page { width: 100%; max-width: 1280px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
 .account { max-width: 25rem; margin: 10vh auto; padding: 2rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
@@ -159,7 +177,12 @@ tbody tr:hover { background: var(--hover); }
 .tag { display: inline-block; margin-right: 0.25rem; padding: 0 0.6rem; font-size: 0.9rem; font-weight: 400; color: var(--muted); background: var(--hover); border-radius: 99px; }
 .tag.warn { color: var(--warn); background: var(--warn-soft); }
 .tag.danger { color: var(--danger); background: var(--danger-soft); }
-.pager { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1rem; }
+.scroll { scroll-margin-top: 5rem; }  /* leaves room for the page buttons above it */
+.pager, .pager form, .pager label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.pager { justify-content: space-between; gap: 0.75rem 1.5rem; margin: 0.75rem 0; }
+.pager label { font-size: 1rem; }
+.pager select { width: auto; }
+.pager input { width: 4.5rem; text-align: center; }
 
 .bill { margin: 1rem 0; }
 .columns { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 1.5rem 2.5rem; padding: 1.25rem; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
@@ -208,9 +231,10 @@ tr.sum td { font-weight: 600; background: var(--soft); color: var(--text); font-
 
 /* With a mouse the menu can be tighter, so it fits a small laptop screen. */
 @media (min-width: 1001px) and (pointer: fine) {
-  .item { min-height: 34px; }
-  header { padding-block: 0.6rem; }
-  header nav { gap: 0.5rem; }
+  .item { min-height: 32px; }
+  header { gap: 0.5rem; padding-block: 0.5rem; }
+  header nav { gap: 0.4rem; }
+  header h2 { margin-bottom: 0; padding-block: 0; }
 }
 @media (min-width: 801px) {
   /* The first line's labels head the columns. The others stay for screen readers. */
@@ -219,11 +243,10 @@ tr.sum td { font-weight: 600; background: var(--soft); color: var(--text); font-
 }
 @media (max-width: 1000px) {
   #root:has(> header) { display: block; }
-  header { z-index: 2; height: auto; max-height: 100vh; padding: 0.25rem 0.75rem; border-right: 0; border-bottom: 1px solid var(--border); }
+  header { z-index: 2; height: auto; flex-flow: row wrap; justify-content: space-between; gap: 0; max-height: 100vh; padding: 0.25rem 0.75rem; border-right: 0; border-bottom: 1px solid var(--border); }
   .menu-button { display: flex; width: auto; }
-  #menu { display: none; padding-bottom: 0.75rem; }
+  #menu { display: none; flex: 1 0 100%; padding: 0.5rem 0 0.75rem; }
   #menu.open { display: flex; }
-  header section + section { padding-top: 0; border-top: 0; }
   header nav { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
   .page { padding: 1rem 1rem 3rem; }
 }

@@ -118,6 +118,10 @@ def test_kacc_bills_and_notes(billed):
     assert billed.get("/api/bills/sales/detail?no=BN1").json()["notes"] == [{"id": note["id"], "number": "IV6801002"}]
     listed = billed.get("/api/billing?q=iv6801").json()["rows"]
     assert [(x["number"], x["id"], x["bills"]) for x in listed] == [("IV6801002", note["id"], 2), ("IV6801001", None, 1)]
+    found = lambda **p: [x["number"] for x in billed.get("/api/billing", params={"q": "iv6801"} | p).json()["rows"]]
+    assert (found(date_to="2025-12-31"), found(date_from="2025-12-31")) == (["IV6801001"], ["IV6801002"])
+    assert (found(book="vat"), len(found(book="nonvat")), found(status="canceled"), len(found(status="normal"))) == ([], 2, [], 2)
+    assert found(page=2, size=1) == ["IV6801001"]
     old = billed.get("/api/billing/kacc?no=IV6801001").json()
     assert (old["total"], [x["number"] for x in old["lines"]]) == ("10", ["BN3"])
     assert billed.get("/api/billing/kacc?no=nope").status_code == 404

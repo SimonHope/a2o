@@ -1,13 +1,14 @@
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, useApi, useSubmit, type User } from "./api";
 import { num, thaiTime } from "./format";
-import { Pager } from "./Pager";
+import { Pager, usePaging } from "./Pager";
+import { BOOKS, Filter, Search } from "./Search";
 import { Stock } from "./Stock";
 
 type Value = string | number | boolean | null;
 type Row = Record<string, Value> & { id: number; version: number; code: string; name: string; active: boolean };
-type List = { total: number; page_size: number; rows: Row[] };
+type List = { total: number; rows: Row[] };
 type Change = { at: string; by: string | null; action: string; changes: Record<string, [Value, Value]> };
 
 type Field = {
@@ -90,18 +91,18 @@ export const MASTERS = {
 type Props = { kind: keyof typeof MASTERS; user: User };
 const isNumber = (f: Field) => f.type === "money" || f.type === "percent" || f.type === "days" || f.type === "quantity";
 
+// shortcut: one page of categories (50), add a search box if ASCO ever has more than its 8.
+const useCategories = (kind: Props["kind"]) => useApi<List>(kind === "products" ? "/api/categories?inactive=true" : null).data?.rows;
+
 export function MasterList({ kind, user }: Props) {
   const canEdit = user.can_edit.includes(kind);
   const master: Master = MASTERS[kind];
-  const [params, setParams] = useSearchParams();
-  const { data, error, loading } = useApi<List>(`/api/${kind}?${params}`);
+  const [params] = useSearchParams();
+  const paging = usePaging();
+  const categories = useCategories(kind);
+  const { data, error, loading } = useApi<List>(`/api/${kind}?${params}&size=${paging.size}`);
   const columns = [...master.columns.map((name) => master.fields.find((f) => f.name === name)!), ...(master.shown ?? [])];
 
-  const search = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const filled = [...new FormData(event.currentTarget)].filter(([, value]) => value) as [string, string][];
-    setParams(filled);
-  };
   const cell = (f: Field, row: Row) => {
     const value = row[f.name];
     if (f.name === "code") return <Link to={`/${kind}/${row.id}`}>{row.code}</Link>;
@@ -116,23 +117,17 @@ export function MasterList({ kind, user }: Props) {
         <h1>{master.title}</h1>
         {canEdit && <Link className="button" to={`/${kind}/new`}>เพิ่ม{master.noun}</Link>}
       </div>
-      <form className="search" role="search" onSubmit={search} key={params.toString()}>
-        <label className="wide">
-          {master.search}
-          <input name="q" type="search" maxLength={100} defaultValue={params.get("q") ?? ""} />
-        </label>
-        <label className="check">
-          <input name="inactive" type="checkbox" value="true" defaultChecked={params.has("inactive")} />
-          รวมที่เลิกใช้แล้ว
-        </label>
-        <button>ค้นหา</button>
-        {params.size > 0 && <Link className="button quiet" to={`/${kind}`}>ล้าง</Link>}
-      </form>
+      <Search path={`/${kind}`} label={master.search}>
+        {kind === "products" && <Filter name="category_id" label="หมวด" options={(categories ?? []).map((c) => [c.id, c.name] as const)} />}
+        {master.fields.some((f) => f.name === "vat") && <Filter name="book" label="ประเภทบิล" options={BOOKS} />}
+        <label className="check"><input name="inactive" type="checkbox" value="true" defaultChecked={params.has("inactive")} />รวมที่เลิกใช้แล้ว</label>
+      </Search>
       <p role="status" className="summary">
         {loading ? "กำลังค้นหา…" : data && `พบ ${data.total.toLocaleString("th-TH")} รายการ`}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
-      {data?.total === 0 && !loading && <p className="empty">ไม่พบ{master.noun}ที่ตรงกับการค้นหา ลองพิมพ์แค่บางส่วน</p>}
+      {data?.total === 0 && !loading && <p className="empty">ไม่พบ{master.noun}ที่ตรงกับการค้นหา ลองพิมพ์แค่บางส่วน หรือเลือกตัวกรองให้กว้างขึ้น</p>}
+      {data && <Pager total={data.total} {...paging} top />}
       {data && data.rows.length > 0 && (
         <div className="scroll" tabIndex={0} role="region" aria-label="ผลการค้นหา" aria-busy={loading}>
           <table>
@@ -151,7 +146,7 @@ export function MasterList({ kind, user }: Props) {
           </table>
         </div>
       )}
-      {data && <Pager total={data.total} size={data.page_size} />}
+      {data && <Pager total={data.total} {...paging} />}
     </>
   );
 }
@@ -164,8 +159,7 @@ export function MasterPage({ kind, user }: Props) {
   const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
   const { data, error: loadError, loading, reload } = useApi<{ record: Row; history: Change[] }>(isNew ? null : `/api/${kind}/${id}`);
-  // shortcut: one page of categories (50), add a search box if ASCO ever has more than its 8.
-  const categories = useApi<List>(kind === "products" ? "/api/categories?inactive=true" : null).data?.rows;
+  const categories = useCategories(kind);
   const record = data?.record;
 
   const { error, fields, busy, onSubmit } = useSubmit(async (form) => {

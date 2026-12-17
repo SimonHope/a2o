@@ -31,6 +31,22 @@ def test_paging(signed_in):
     first, second = (search(signed_in, q="many", page=p) for p in (1, 2))
     assert first["total"] == 60 and len(first["rows"]) == 50 and len(second["rows"]) == 10
     assert not set(numbers(first)) & set(numbers(second))
+    assert numbers(search(signed_in, q="many", page=2, size=25)) == numbers(first)[25:]
+    assert signed_in.get("/api/bills/sales", params={"size": 501}).status_code == 422
+
+
+def test_filters(signed_in):
+    with psycopg.connect() as con:
+        con.execute("UPDATE kacc9.simas SET jourmode = CASE billno WHEN 'BN1' THEN '0' END WHERE billno IN ('BN1', 'BN2')")
+        con.execute("UPDATE kacc9.simas SET billtype = '2' WHERE id = 3")
+    try:
+        found = lambda **p: numbers(search(signed_in, date_from="2025-01-01", **p))
+        assert (found(book="vat"), found(book="nonvat")) == (["BN2", "BN1"], ["BN3", "BN3"])  # shown as VAT unless it is 2
+        assert (found(status="normal"), found(status="return"), found(status="canceled")) == (["BN3", "BN1"], ["BN3"], ["BN2"])
+        assert found(book="vat", status="normal", q="bn") == ["BN1"]
+    finally:
+        with psycopg.connect() as con:
+            con.execute("UPDATE kacc9.simas SET jourmode = '2', billtype = '1' WHERE billno LIKE 'BN%'")
 
 
 def test_as_of_ignores_mistyped_purchase_dates(signed_in):

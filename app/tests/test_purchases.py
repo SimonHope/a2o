@@ -162,10 +162,11 @@ def test_deliveries_fill_the_oldest_order_first(shop):
 
 def test_close_an_order(shop):
     one = order(shop, item(shop, "P1", "5"))
-    assert shop.get("/api/orders", params={"open": True}).json()["total"] == 1
+    found = lambda **p: shop.get("/api/orders", params=p).json()["total"]
+    assert (found(status="open"), found(status="waiting"), found(status="closed"), found(date_to="2020-01-01")) == (1, 1, 0, 0)
     assert shop.post(f"/api/orders/{one}/close", json={"reason": "ของขาด"}).status_code == 204
     assert shop.post(f"/api/orders/{one}/close", json={"reason": "ของขาด"}).status_code == 409
-    assert shop.get("/api/orders", params={"open": True}).json()["total"] == 0
+    assert (found(status="open"), found(status="closed")) == (0, 1)
     buy(shop, lines=[item(shop, "P1", "5")])
     assert progress(shop, one) == ("closed", ["0"])
 
@@ -179,6 +180,8 @@ def test_count_the_shelf(shop):
     card = shop.get(f"/api/products/{shop.p['P1']}/stock").json()
     assert [(m["kind"], m["vat"], m["qty"], m["balance"]) for m in card["moves"][:3]] == [
         ("count", False, "-9", "4"), ("purchase", False, "3", "13"), ("purchase", False, "1", "10")]
+    second = shop.get(f"/api/products/{shop.p['P1']}/stock", params={"page": 2, "size": 1}).json()
+    assert second["moves"] == card["moves"][1:2] and second["total"] == len(card["moves"])
     assert card["last_purchase"]["cost"] == "10.0000"
     assert load_masters.load(overwrite=True) and stock(shop) == ("5", "4")
 

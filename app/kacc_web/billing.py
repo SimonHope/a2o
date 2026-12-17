@@ -6,7 +6,7 @@ A note holds all credit bills of one customer, in one book (VAT or not), from on
 import os
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -16,11 +16,11 @@ from . import TRIAL, audit
 from .auth import require
 from .bill_math import baht_text
 from .db import pool
+from .lists import Book, Page, Size, Words
 from .load_masters import CUTOFF_DAY
 from .roles import EDIT, VIEW
 from .sales import Form, Reason
 
-PAGE_SIZE = 50
 router = APIRouter(prefix="/api/billing", dependencies=[Depends(require(VIEW["billing"]))])
 Editor = Annotated[dict, Depends(require(EDIT["billing"]))]
 
@@ -189,16 +189,27 @@ def create_notes(body: RunIn, user: Editor) -> dict[str, Any]:
 
 
 @router.get("")
-def list_notes(q: Annotated[str, Query(max_length=100)] = "", page: Annotated[int, Query(ge=1, le=100_000)] = 1) -> dict[str, Any]:
+def list_notes(
+    q: Words = "",
+    date_from: date | None = None,
+    date_to: date | None = None,
+    book: Book | None = None,
+    status: Literal["normal", "canceled"] | None = None,
+    page: Page = 1,
+    size: Size = 50,
+) -> dict[str, Any]:
     """Our notes and KAcc's, newest first."""
-    found = f"""{NOTES} WHERE strpos(lower(concat_ws(' ', number, customer_code, customer_name)), %s) > 0"""
-    text = q.strip().lower()
+    found = f"""{NOTES} WHERE strpos(lower(concat_ws(' ', number, customer_code, customer_name)), %(q)s) > 0
+                AND (%(from)s::date IS NULL OR note_date >= %(from)s) AND (%(to)s::date IS NULL OR note_date <= %(to)s)
+                AND (%(vat)s::bool IS NULL OR vat = %(vat)s) AND (%(canceled)s::bool IS NULL OR canceled = %(canceled)s)"""
+    params = {"q": q.strip().lower(), "from": date_from, "to": date_to, "vat": book and book == "vat",
+              "canceled": status and status == "canceled"}
     with pool.connection() as con:
-        total = con.execute(f"SELECT count(*) AS n FROM {found}", (text,)).fetchone()["n"]
+        total = con.execute(f"SELECT count(*) AS n FROM {found}", params).fetchone()["n"]
         rows = con.execute(
             f"""SELECT * FROM {found} ORDER BY note_date DESC, id DESC NULLS LAST, number DESC
-                LIMIT {PAGE_SIZE} OFFSET {(page - 1) * PAGE_SIZE}""", (text,)).fetchall()
-    return {"total": total, "page_size": PAGE_SIZE, "rows": rows}
+                LIMIT {size} OFFSET {(page - 1) * size}""", params).fetchall()
+    return {"total": total, "rows": rows}
 
 
 def read_notes(column: str, value: Any) -> list[dict[str, Any]]:

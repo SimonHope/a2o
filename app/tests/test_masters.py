@@ -88,6 +88,17 @@ def test_search(signed_in):
     assert sorted(codes(signed_in, inactive=True)) == ["A1", "A2", "A3"]
 
 
+def test_filters(signed_in):
+    parts = signed_in.post("/api/categories", json={"code": "1", "name": "อะไหล่"}).json()["id"]
+    add(signed_in, code="A1", category_id=parts)
+    add(signed_in, code="A2")
+    assert codes(signed_in, category_id=parts) == ["A1"] and codes(signed_in, category_id=parts, q="a2") == []
+    for code, vat in (("V", True), ("N", False)):
+        assert signed_in.post("/api/customers", json={"code": code, "name": code, "vat": vat}).status_code == 201
+    found = lambda book: [r["code"] for r in signed_in.get("/api/customers", params={"book": book}).json()["rows"]]
+    assert (found("vat"), found("nonvat")) == (["V"], ["N"])
+
+
 # What each role can do, from the rights people have in KAcc. (view, edit)
 @pytest.mark.parametrize("role,products,customers,suppliers,users", [
     ("owner", (200, 201), (200, 201), (200, 201), 200),

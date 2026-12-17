@@ -1,17 +1,17 @@
 """Orders to suppliers, and what is still to come. Deliveries are matched in purchases.receive()."""
 from datetime import date
-from typing import Annotated, Any
+from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException
 from pydantic import Field
 
 from . import audit
 from .db import pool
+from .lists import Page, Size, Words
 from .purchases import Editor, PurchaseIn, PurchaseLine, Viewer, calculate, defaults_for
 from .sales import Form, Reason, Text, products_of
 
-PAGE_SIZE = 50
 router = APIRouter(prefix="/api/orders")
 
 STATUS = """CASE WHEN o.closed_at IS NOT NULL THEN 'closed' WHEN l.done = l.lines THEN 'done'
@@ -78,17 +78,24 @@ LIST = f"""SELECT o.id, o.number, o.order_date, o.supplier_code, o.supplier_name
 
 @router.get("", dependencies=[Viewer])
 def list_orders(
-    q: Annotated[str, Query(max_length=100)] = "", open: bool = False, page: Annotated[int, Query(ge=1, le=100_000)] = 1
+    q: Words = "",
+    date_from: date | None = None,
+    date_to: date | None = None,
+    status: Literal["open", "waiting", "partial", "done", "closed"] | None = None,
+    page: Page = 1,
+    size: Size = 50,
 ) -> dict[str, Any]:
     found = f"""({LIST}) o WHERE strpos(lower(concat_ws(' ', number, supplier_code, supplier_name)), %(q)s) > 0
-                AND (NOT %(open)s OR status IN ('waiting', 'partial'))"""
-    params = {"q": q.strip().lower(), "open": open}
+                AND (%(from)s::date IS NULL OR order_date >= %(from)s) AND (%(to)s::date IS NULL OR order_date <= %(to)s)
+                AND (%(statuses)s::text[] IS NULL OR status = ANY(%(statuses)s))"""
+    params = {"q": q.strip().lower(), "from": date_from, "to": date_to,
+              "statuses": ["waiting", "partial"] if status == "open" else status and [status]}
     with pool.connection() as con:
         total = con.execute(f"SELECT count(*) AS n FROM {found}", params).fetchone()["n"]
         rows = con.execute(
-            f"SELECT * FROM {found} ORDER BY order_date DESC, id DESC LIMIT {PAGE_SIZE} OFFSET {(page - 1) * PAGE_SIZE}", params
+            f"SELECT * FROM {found} ORDER BY order_date DESC, id DESC LIMIT {size} OFFSET {(page - 1) * size}", params
         ).fetchall()
-    return {"total": total, "page_size": PAGE_SIZE, "rows": rows}
+    return {"total": total, "rows": rows}
 
 
 @router.get("/draft")

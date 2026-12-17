@@ -1,8 +1,8 @@
-import type { FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, useApi, useSubmit } from "./api";
 import { num, thaiDate, thaiTime } from "./format";
-import { Pager } from "./Pager";
+import { Pager, usePaging } from "./Pager";
+import { DateRange, Filter, Search } from "./Search";
 
 type Status = "waiting" | "partial" | "done" | "closed";
 type Row = { id: number; number: string; order_date: string; supplier_code: string; supplier_name: string; total: string; lines: number; done: number; status: Status };
@@ -19,27 +19,23 @@ const STATUS: Record<Status, [string, string]> = {
 const StatusTag = ({ status }: { status: Status }) => <span className={`tag ${STATUS[status][1]}`}>{STATUS[status][0]}</span>;
 
 export function OrderList({ canEdit }: { canEdit: boolean }) {
-  const [params, setParams] = useSearchParams();
-  const { data, error, loading } = useApi<{ total: number; page_size: number; rows: Row[] }>(`/api/orders?${params}`);
-  const search = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setParams([...new FormData(event.currentTarget)].filter(([, value]) => value) as [string, string][]);
-  };
+  const [params] = useSearchParams();
+  const paging = usePaging();
+  const { data, error, loading } = useApi<{ total: number; rows: Row[] }>(`/api/orders?${params}&size=${paging.size}`);
   return (
     <>
       <div className="title">
         <h1>ใบสั่งซื้อ</h1>
         {canEdit && <Link className="button" to="/orders/new">ทำใบสั่งซื้อ</Link>}
       </div>
-      <form className="search" role="search" onSubmit={search} key={params.toString()}>
-        <label className="wide">เลขที่ใบสั่งซื้อ ชื่อหรือรหัสผู้ขาย<input name="q" type="search" maxLength={100} defaultValue={params.get("q") ?? ""} /></label>
-        <label className="check"><input name="open" type="checkbox" value="true" defaultChecked={params.has("open")} />เฉพาะที่ยังรับไม่ครบ</label>
-        <button>ค้นหา</button>
-        {params.size > 0 && <Link className="button quiet" to="/orders">ล้าง</Link>}
-      </form>
+      <Search path="/orders" label="เลขที่ใบสั่งซื้อ ชื่อหรือรหัสผู้ขาย">
+        <DateRange />
+        <Filter name="status" label="สถานะ" options={[["open", "ยังรับไม่ครบ (ทั้งสองแบบ)"], ...Object.entries(STATUS).map(([key, [text]]) => [key, text] as const)]} />
+      </Search>
       <p role="status" className="summary">{loading ? "กำลังค้นหา…" : data && `พบ ${data.total.toLocaleString("th-TH")} ใบ`}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {data?.total === 0 && !loading && <p className="empty">ไม่มีใบสั่งซื้อ{params.size > 0 && "ที่ตรงกับการค้นหา"} ใบสั่งซื้อเก่าใน KAcc ไม่ได้แสดงที่นี่</p>}
+      {data && <Pager total={data.total} {...paging} top />}
       {data && data.rows.length > 0 && (
         <div className="scroll" tabIndex={0} role="region" aria-label="ใบสั่งซื้อ" aria-busy={loading}>
           <table>
@@ -59,7 +55,7 @@ export function OrderList({ canEdit }: { canEdit: boolean }) {
           </table>
         </div>
       )}
-      {data && <Pager total={data.total} size={data.page_size} />}
+      {data && <Pager total={data.total} {...paging} />}
     </>
   );
 }

@@ -207,6 +207,12 @@ purchasing waits for the biggest open decision):
   picks one; the choice stays in that browser. Printing is always black on white. Bill lines show their labels once.
   - Checked on 15 pages in both modes: contrast of every text at least 4.5:1, none under 15 px, and no page scrolls
     sideways at 375, 768 or 1024 px.
+  - Every list, the reports and a product's stock moves: choose 25 to 500 rows per page (kept in the browser), and go
+    straight to a page number. The buttons are above and below the table. A stock card now shows all moves, not just 100.
+  - Filters: VAT or not and status on bills and billing notes, dates on billing notes and orders, order status, product
+    category, VAT or not on customers and suppliers. Not done: a stock filter on the product list (the stock report has it).
+  - The app is called **A2O**, with a logo on the menu, the sign-in page and the browser tab. The menu is dark green and
+    each group has its own colour.
 
 ## Remaining tasks
 

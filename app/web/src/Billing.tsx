@@ -1,10 +1,11 @@
-import { type FormEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, useApi, useSubmit } from "./api";
 import { BillingPaper } from "./BillingPaper";
 import { num, thaiDate, thaiMonth, thaiTime } from "./format";
 import { today } from "./Lines";
-import { Pager } from "./Pager";
+import { Pager, usePaging } from "./Pager";
+import { BOOKS, DateRange, Filter, Search } from "./Search";
 
 type Row = { id: number | null; number: string; note_date: string; vat: boolean; customer_code: string; customer_name: string; bills: number; total: string; canceled: boolean; run: string | null };
 export type NoteLine = { number: string; is_return: boolean; bill_date: string; due_date: string | null; before_tax: string; tax: string; total: string };
@@ -27,26 +28,24 @@ const sum = (rows: { total: string }[]) => {
 };
 
 export function BillingList({ canEdit }: { canEdit: boolean }) {
-  const [params, setParams] = useSearchParams();
-  const { data, error, loading } = useApi<{ total: number; page_size: number; rows: Row[] }>(`/api/billing?${params}`);
-  const search = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setParams([...new FormData(event.currentTarget)].filter(([, value]) => value) as [string, string][]);
-  };
+  const [params] = useSearchParams();
+  const paging = usePaging();
+  const { data, error, loading } = useApi<{ total: number; rows: Row[] }>(`/api/billing?${params}&size=${paging.size}`);
   return (
     <>
       <div className="title">
         <h1>ใบวางบิล</h1>
         {canEdit && <Link className="button" to="/billing/new">วางบิลทั้งรอบ</Link>}
       </div>
-      <form className="search" role="search" onSubmit={search} key={params.toString()}>
-        <label className="wide">เลขที่ใบวางบิล ชื่อหรือรหัสลูกค้า<input name="q" type="search" maxLength={100} defaultValue={params.get("q") ?? ""} /></label>
-        <button>ค้นหา</button>
-        {params.size > 0 && <Link className="button quiet" to="/billing">ล้าง</Link>}
-      </form>
+      <Search path="/billing" label="เลขที่ใบวางบิล ชื่อหรือรหัสลูกค้า">
+        <DateRange />
+        <Filter name="book" label="ประเภท" options={BOOKS} />
+        <Filter name="status" label="สถานะ" options={[["normal", "ใบปกติ"], ["canceled", "ยกเลิก"]]} />
+      </Search>
       <p role="status" className="summary">{loading ? "กำลังค้นหา…" : data && `พบ ${data.total.toLocaleString("th-TH")} ใบ`}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {data?.total === 0 && !loading && <p className="empty">ไม่มีใบวางบิล{params.size > 0 && "ที่ตรงกับการค้นหา"}</p>}
+      {data && <Pager total={data.total} {...paging} top />}
       {data && data.rows.length > 0 && (
         <div className="scroll" tabIndex={0} role="region" aria-label="ใบวางบิล" aria-busy={loading}>
           <table>
@@ -65,7 +64,7 @@ export function BillingList({ canEdit }: { canEdit: boolean }) {
           </table>
         </div>
       )}
-      {data && <Pager total={data.total} size={data.page_size} />}
+      {data && <Pager total={data.total} {...paging} />}
     </>
   );
 }

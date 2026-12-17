@@ -1,6 +1,6 @@
-import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Pager } from "./Pager";
+import { Pager, usePaging } from "./Pager";
+import { BOOKS, DateRange, Filter, Search } from "./Search";
 import { type BillList, type BillRow, type Kind, useApi } from "./api";
 import { num, thaiDate } from "./format";
 
@@ -17,14 +17,10 @@ export function Tags({ bill }: { bill: BillRow }) {
 }
 
 export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean }) {
-  const [params, setParams] = useSearchParams();
-  const { data, error, loading } = useApi<BillList>(`/api/bills/${kind}?${params}`);
+  const [params] = useSearchParams();
+  const paging = usePaging();
+  const { data, error, loading } = useApi<BillList>(`/api/bills/${kind}?${params}&size=${paging.size}`);
 
-  const search = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const filled = [...new FormData(event.currentTarget)].filter(([, value]) => value) as [string, string][];
-    setParams(filled);
-  };
   const from = params.get("date_from");
   const to = params.get("date_to");
   const range = [from && `ตั้งแต่ ${thaiDate(from)}`, to && `ถึง ${thaiDate(to)}`].filter(Boolean).join(" ");
@@ -41,23 +37,11 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
           </div>
         )}
       </div>
-      {/* The key refills the boxes when Back or a link changes the search. */}
-      <form className="search" role="search" onSubmit={search} key={params.toString()}>
-        <label className="wide">
-          เลขที่บิล ชื่อหรือรหัส{PARTY[kind]}
-          <input name="q" type="search" maxLength={100} defaultValue={params.get("q") ?? ""} />
-        </label>
-        <label>
-          ตั้งแต่วันที่ (ค.ศ.)
-          <input name="date_from" type="date" min="1900-01-01" max="2099-12-31" defaultValue={from ?? ""} />
-        </label>
-        <label>
-          ถึงวันที่ (ค.ศ.)
-          <input name="date_to" type="date" min="1900-01-01" max="2099-12-31" defaultValue={to ?? ""} />
-        </label>
-        <button>ค้นหา</button>
-        {params.size > 0 && <Link className="button quiet" to={`/${kind}`}>ล้าง</Link>}
-      </form>
+      <Search path={`/${kind}`} label={`เลขที่บิล ชื่อหรือรหัส${PARTY[kind]}`}>
+        <DateRange />
+        <Filter name="book" label="ประเภท" options={BOOKS} />
+        <Filter name="status" label="สถานะ" options={[["normal", "บิลปกติ"], ["return", "คืนสินค้า"], ["canceled", "ยกเลิก"]]} />
+      </Search>
 
       <p role="status" className="summary">
         {loading ? "กำลังค้นหา…" : data && `พบ ${data.total.toLocaleString("th-TH")} บิล ${range}`}
@@ -65,8 +49,9 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       {data?.total === 0 && !loading && (
-        <p className="empty">ไม่พบบิลที่ตรงกับการค้นหา ลองพิมพ์แค่บางส่วนของเลขที่บิลหรือชื่อ หรือขยายช่วงวันที่</p>
+        <p className="empty">ไม่พบบิลที่ตรงกับการค้นหา ลองพิมพ์แค่บางส่วนของเลขที่บิลหรือชื่อ หรือเลือกตัวกรองให้กว้างขึ้น</p>
       )}
+      {data && <Pager total={data.total} {...paging} top />}
       {data && data.rows.length > 0 && (
         <div className="scroll" tabIndex={0} role="region" aria-label="ผลการค้นหา" aria-busy={loading}>
           <table>
@@ -97,7 +82,7 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
           </table>
         </div>
       )}
-      {data && <Pager total={data.total} size={data.page_size} />}
+      {data && <Pager total={data.total} {...paging} />}
     </>
   );
 }
