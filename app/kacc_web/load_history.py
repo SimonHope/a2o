@@ -17,7 +17,7 @@ from pathlib import Path
 import psycopg
 
 TABLES = ("SIMAS", "SIDET", "PIMAS", "PIDET", "ICMAS", "ICMAIN", "ARMAS", "APMAS")
-INDEXES = ("simas (billno)", "simas (billdate)", "sidet (billno)", "pimas (billno)", "pimas (billdate)", "pidet (billno)")
+INDEXES = ("simas (billno)", "simas (billdate)", "simas (acctno)", "sidet (billno)", "sidet (bcode)", "pimas (billno)", "pimas (billdate)", "pidet (billno)")
 
 
 def pg_type(name: str, sqlite_type: str) -> str:

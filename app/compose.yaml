@@ -21,6 +21,10 @@ services:
       PGDATABASE: kacc
       PGPASSWORD: ${PGPASSWORD:?set PGPASSWORD in .env}
       COOKIE_SECURE: ${COOKIE_SECURE:-1}
+      TZ: Asia/Bangkok
+      COMPANY_NAME: ${COMPANY_NAME:-}
+      COMPANY_ADDRESS: ${COMPANY_ADDRESS:-}
+      COMPANY_TAX_ID: ${COMPANY_TAX_ID:-}
     ports: ["127.0.0.1:8000:8000"]
     depends_on:
       db: { condition: service_healthy }

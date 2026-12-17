@@ -99,7 +99,8 @@ each section and with `run_all.py --all`.
 | W3 | sales: DED = QTY x PRICE - AMOUNT | 99.97% | 462,331 / 462,451 |
 | W3 | sales: AFTERTAX = BEFORETAX + TAX | 100.00% | 144,460 / 144,460 |
 | W3 | sales: CASHAMT + CHKAMT + DUEAMT = AFTERTAX | 100.00% | 146,212 / 146,212 |
-| W3 | sales: DUEDATE = end of month(bill month + TERM/30, +1 if after the 24th) | 93.42% | 126,086 / 134,973 |
+| W3 | sales: credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE) | 97.27% | 131,109 / 134,794 |
+| W3 | sales: same, bills since 2023 | 99.74% | 63,220 / 63,386 |
 | W3 | sales: VAT excl.: TAX = round(BEFORETAX x VAT%, 2) | 99.99% | 9,200 / 9,201 |
 | W3 | sales: VAT incl.: BEFORETAX = round(AFTERTAX x 100/(100+VAT), 2) | 100.00% | 1,751 / 1,751 |
 | W3 | sales: VAT incl.: TAX = AFTERTAX - BEFORETAX | 100.00% | 1,751 / 1,751 |
@@ -592,7 +593,8 @@ DUEDATE = last day of the month that is (TERM ÷ 30) months after the bill month
 
 | Rule | Sales | Purchases |
 |---|---|---|
-| Month-end rule with cut-off after the 24th | **93.42%** (126,086 / 134,973) | 65.51% |
+| Month-end rule with the customer's own cut-off day (`RE`), credit bills | **97.27%** (131,109 / 134,794); since 2023 **99.74%** (63,220 / 63,386) | – |
+| Month-end rule with one cut-off after the 24th | 93.42% (126,086 / 134,973) | 65.51% |
 | Month-end rule, no cut-off | 75.79% | **67.67%** |
 | BILLDATE + TERM days | 3.98% | 8.97% |
 
@@ -600,7 +602,11 @@ DUEDATE = last day of the month that is (TERM ÷ 30) months after the bill month
   26 March is due on 31 August. This looks like a **monthly billing cut-off around the 24th–25th**:
   - Bills dated on days 1–19 almost always take +4 months.
   - Days 25–31 almost always take +5.
-  - Days 20–24 are mixed, which suggests the cut-off differs by customer. Fitting a cut-off for
+  - **The cut-off day is per customer, and KAcc writes it on every bill in `SIMAS.RE`** (found
+    2026-12-17): `ตัด25` = bills from the 25th on go to the next month, also `ตัด20`, `ตัด18`, `ตัด24`,
+    `ตัด31`; `สิ้นเดือน` = no cut-off. Nearly every customer has one value (605 of 613 in 2025). It isn't
+    in `ARMAS`. A bill with neither `RE` nor `TERM` is due on its own date.
+  - Without `RE`, days 20–24 look mixed. Fitting a cut-off for
     each customer reaches 95.8%, but that's partly overfitted.
 - **Purchase due dates** follow the month-end idea without a cut-off for two thirds of bills.
   The rest look typed in from the supplier's invoice (W7).
@@ -613,6 +619,16 @@ DUEDATE = last day of the month that is (TERM ÷ 30) months after the bill month
 | Invoices whose totals still differ | 28 | 64 (32 normal + 32 returns) |
 | Lines whose AMOUNT doesn't follow the formula | 290 | 138 |
 
+- **Half-satang ties aren't rounded one way.** On the 1,217 sales lines whose exact amount ends in half a
+  satang, KAcc rounded up 524 times and down 693 times, the mark of binary floating point. The best
+  formula found explains 922 of them. The new system always rounds half away from zero, so it differs by
+  1 satang on about 700 of 895,121 old lines.
+- **`VAT` on a non-VAT bill is a percentage added to or taken off the total** (`TAX` holds the baht): +3% or
+  +2% mostly on `PBN` and `CBN`, −3%, −5% or −10% mostly on `BN`. About 1,830 bills, all adding up.
+  What the +2% and +3% are for is a question for staff.
+- **Whether a bill has VAT follows the customer** (`ARMAS.JOURMODE`): 45,017 of 45,017 bills since
+  2024 (4 more have no customer record).
+
 The remaining sales differences are round numbers, e.g. lines 5,498 vs header 3,483. They look
 like a header or line edited after saving.
 
@@ -621,12 +637,12 @@ like a header or line edited after saving.
 - Use exact decimals and round per line, then on the total, in the order above. With VAT-inclusive
   prices, take VAT out of the total (× 100/107); don't add it per line.
 - Support a five-step chained discount per line, plus a header discount in baht (`DEDUCT`).
-- The due date needs a billing cut-off day. Make it configurable per customer, defaulting to the 24th.
+- The due date needs a billing cut-off day. It's per customer; `load_masters` takes it from the customer's latest bill.
 - Lock totals once saved: no editing the header without the lines.
 
 ### Questions (W3)
 
-- **Staff:** What is the billing cut-off day? Is it per customer?
+- ~~**Staff:** What is the billing cut-off day? Is it per customer?~~ Answered by `RE`: per customer, mostly from the 25th.
 - ~~**Staff:** What does `DEDUCT` hold on a return?~~ Answered by the return forms: the original invoice's value (F7).
 - **VM:** Enter a VAT-inclusive bill with odd amounts and confirm where the rounding goes. Enter a bill on the 24th and on the 25th and compare the due dates.
 
@@ -1571,7 +1587,7 @@ instructions and the expected results per test are in [VM_TEST_PROTOCOL.md](VM_T
 | 4 | How do you correct stock after a physical count? | W1 |
 | 5 | Is the accounting (ledger, financial statements) done in another program or by an outside accountant? | W1 |
 | 6 | Why are some numbers changed by hand (`.`, `ก`)? Do you delete wrong invoices or cancel them? | W2 |
-| 7 | What is the billing cut-off day? Is it per customer? | W3 |
+| 7 | ~~What is the billing cut-off day? Is it per customer?~~ Answered: per customer, in `SIMAS.RE` | W3 |
 | 8 | ~~What does `DEDUCT` hold on a return?~~ Answered: the original invoice's value (F7) | W3 |
 | 9 | When you sell, does KAcc fill in last time's price and discounts for that customer, or do you type them? | W4 |
 | 10 | Are price levels 1–5 and the customer price level used at all? | W4 |

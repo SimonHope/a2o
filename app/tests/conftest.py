@@ -11,10 +11,10 @@ from fastapi.testclient import TestClient
 
 HEAD = """ID INTEGER, JOURMODE TEXT, JOURTYPE TEXT, BILLTYPE TEXT, BILLDATE TEXT, BILLNO TEXT, TAXIC TEXT, DEDUCT REAL,
     BEFORETAX REAL, VAT INTEGER, TAX REAL, AFTERTAX REAL, ACCTNO TEXT, ACCTNAME TEXT, ADDR1 TEXT, ADDR2 TEXT, PO TEXT,
-    SALE TEXT, TERM INTEGER, DUEDATE TEXT, REMARKS TEXT, CANCELED TEXT"""
+    SALE TEXT, TERM INTEGER, DUEDATE TEXT, REMARKS TEXT, CANCELED TEXT, CASHED TEXT, RE TEXT"""
 LINE = """ID INTEGER, JOURTYPE TEXT, BILLDATE TEXT, BILLNO TEXT, LINE INTEGER, BCODE TEXT, DETAIL TEXT, QTY REAL, UI TEXT,
     PRICE REAL, XPRICE REAL, DISCNT1 REAL, DISCNT2 REAL, DISCNT3 REAL, DISCNT4 REAL, DISCNT5 REAL, AMOUNT REAL,
-    ACCTNO TEXT, CANCELED TEXT"""
+    ACCTNO TEXT, CANCELED TEXT, MCODE TEXT, TAXIC TEXT"""
 
 PRODUCT = """ID INTEGER, BCODE TEXT, DESCR TEXT, MCODE TEXT, XCODE TEXT, ACODE TEXT, MODEL TEXT, BRAND TEXT, VENDOR TEXT,
     UI1 TEXT, MAIN INTEGER, COSTSET1 REAL, DISCNT1 REAL, DISCNT2 REAL, DISCNT3 REAL, DISCNT4 REAL, DISCNT5 REAL,
@@ -31,12 +31,12 @@ def party(i, code, name, mode="2", term=None):
     return (i, mode, code, name, "99/9", None, "02-000", None, None, None, None, term, None, "N")
 
 
-def head(i, no, day, total, acct="C1", name="ร้านทดสอบ", mode="2", canceled="N"):
-    return (i, mode, "SJ", "1", day, no, "N", 0.0, total, 0, 0.0, total, acct, name, None, None, None, None, 30, None, None, canceled)
+def head(i, no, day, total, acct="C1", name="ร้านทดสอบ", mode="2", canceled="N", re=None):
+    return (i, mode, "SJ", "1", day, no, "N", 0.0, total, 0, 0.0, total, acct, name, None, None, None, "นก", 30, None, None, canceled, "N", re)
 
 
 def line(i, no, day, n, amount, acct="C1"):
-    return (i, "SJ", day, no, n, f"P{n}", "อะไหล่ทดสอบ", 1.0, "ชิ้น", amount, 1.23, 30.0, 5.0, 0.0, None, None, amount, acct, "N")
+    return (i, "SJ", day, no, n, f"P{n}", "อะไหล่ทดสอบ", 1.0, "ชิ้น", amount, 1.23, 30.0, 5.0, 0.0, None, None, amount, acct, "N", "04465", "N")
 
 
 @pytest.fixture(scope="session")
@@ -56,7 +56,7 @@ def sqlite_file(tmp_path_factory):
     add("SIMAS", [
         # 0.1 + 0.2 is the kind of float noise KAcc has
         head(1, "BN1", "2025-01-10", 0.1 + 0.2), head(2, "BN2", "2025-01-11", 1234.5, "C2", "ลูกค้า 100%", canceled="Y"),
-        head(3, "BN3", "2025-01-12", 10.0), head(4, "BN3", "2025-01-13", 20.0),
+        head(3, "BN3", "2025-01-12", 10.0), head(4, "BN3", "2025-01-13", 20.0, re="ตัด25"),
         *[head(100 + i, f"X{i:03}", "2024-06-01", 1.0, "C9", "Many Co") for i in range(60)],
     ])
     add("SIDET", [line(1, "BN1", "2025-01-10", 1, 0.1), line(2, "BN1", "2025-01-10", 2, 0.2),
@@ -96,7 +96,7 @@ def client(app_client):
 
     app_client.cookies.clear()
     with psycopg.connect() as con:
-        con.execute("TRUNCATE users, audit_log, categories, products, customers, suppliers CASCADE")
+        con.execute("TRUNCATE users, audit_log, categories, products, customers, suppliers, sales CASCADE")
         con.execute("INSERT INTO users (username, display_name, role, password_hash) VALUES ('somchai', 'สมชาย', 'owner', %s)",
                     (hash_password("first-password"),))
     return app_client

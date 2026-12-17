@@ -88,6 +88,10 @@ class Party(Record):
         return digits
 
 
+class Customer(Party):
+    cutoff_day: int | None = Field(None, ge=0, le=31)
+
+
 def net_cost(list_price: Decimal, *discounts: Decimal) -> Decimal:
     """List price after the chained discounts, rounded to satang (BUSINESS_RULES.md C)."""
     for d in discounts:
@@ -110,7 +114,7 @@ KINDS: dict[str, tuple[type[Record], str]] = {
         Product,
         "concat_ws(' ', code, part_no, replace(part_no, '-', ''), item_group, short_code, name, model, brand)",
     ),
-    "customers": (Party, PARTY_SEARCH),
+    "customers": (Customer, PARTY_SEARCH),
     "suppliers": (Party, PARTY_SEARCH),
 }
 

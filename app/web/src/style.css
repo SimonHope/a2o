@@ -125,10 +125,47 @@ dt { color: var(--muted); }
 dd { margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .totals div:last-child { margin-top: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--border); font-size: 1.25rem; font-weight: 600; }
 
+button.danger { background: var(--danger); border-color: var(--danger); }
+summary { min-height: 44px; display: flex; align-items: center; color: var(--primary); cursor: pointer; text-decoration: underline; }
+h2.customer { font-size: 1.125rem; color: var(--text); }
+.picker { position: relative; }
+.picker ul { position: absolute; z-index: 1; inset-inline: 0; margin: 0.25rem 0 0; padding: 0; max-height: 22rem; overflow-y: auto; list-style: none; background: var(--card); border: 1px solid var(--control); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.15); }
+.picker li { min-height: 44px; padding: 0.6rem 0.75rem; cursor: pointer; }
+.picker li[aria-selected="true"], .picker li[role="option"]:hover { background: var(--soft); }
+.lines { margin: 0; padding: 0; list-style: none; }
+.lines li { display: grid; gap: 0.5rem; align-items: end; margin: 0.5rem 0; padding: 0.75rem; grid-template-columns: minmax(0, 4fr) minmax(0, 2fr) 5rem 5rem 7rem 6rem 7rem auto; }
+.lines small { grid-column: 1 / -1; }
+.lines button { padding: 0 0.75rem; }
+.amount { display: grid; gap: 0.25rem; }
+.amount span { font-size: 0.875rem; }
+.amount strong { min-height: 44px; display: grid; align-items: center; }
+.closing { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; }
+.closing > div { display: flex; flex-wrap: wrap; gap: 1rem; }
+.closing .totals { flex: 0 1 20rem; }
+
+.paper { display: none; }
+
 @media (max-width: 800px) {
+  .lines li { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .lines li > * { grid-column: span 2; }
+  .lines .detail, .lines small { grid-column: 1 / -1; }
+  .closing .totals { flex: 1 1 100%; }
   header { padding: 0.5rem 1rem; }
   .page { padding: 1rem; }
   .columns { grid-template-columns: 1fr; gap: 1rem; }
   .users { grid-template-columns: 1fr; align-items: start; }
   .search label { flex: 1 1 9rem; }
+}
+
+@media print {
+  body, :root { background: #fff; }
+  header, .page > :not(.paper) { display: none !important; }
+  .page { max-width: none; margin: 0; padding: 0; }
+  .paper { display: block; font: 9pt/1 "IBM Plex Sans Thai Looped", sans-serif; color: #000; }
+  .sheet { position: relative; width: 215.9mm; overflow: hidden; break-after: page; }
+  .sheet:last-child { break-after: auto; }
+  .sheet span { position: absolute; white-space: pre; line-height: 1.5; }
+  .sheet .clip { overflow: hidden; }
+  .sheet .right { display: flex; justify-content: flex-end; }
+  .sheet .mark { font-size: 40pt; }
 }

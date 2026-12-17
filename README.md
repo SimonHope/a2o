@@ -5,8 +5,8 @@ phases and estimates, is in the assessment that started this project.
 
 ## The web app (`app/`)
 
-Phases A and B: sign in, search KAcc's old sales and purchase bills (read-only), and search, add and edit
-products, customers, suppliers and categories, with roles and a change history. FastAPI + PostgreSQL
+Phases A to C: sign in, search KAcc's old bills, edit products, customers, suppliers and categories, and make,
+print, cancel and return sales bills, with roles and a change history. FastAPI + PostgreSQL
 behind a React page. Needs Docker (with compose and buildx) and [uv](https://docs.astral.sh/uv/).
 Run everything from `app/`:
 
@@ -25,7 +25,11 @@ uv run --env-file .env python -m kacc_web.users add <username> "<display name>"
   Accounts are kept.
 - `load_masters` copies products, customers, suppliers and categories from that history into the editable
   tables. Run it after every `load_history`. It stops if someone edited records here since the last run;
-  `--overwrite` puts KAcc's values back. **Never run it after the switch-over.**
+  `--overwrite` puts KAcc's values back. It refuses to run once `TRIAL` (in `kacc_web/__init__.py`) is `False`.
+- **Bills made here are trial bills until the switch-over.** Their numbers continue from the loaded backup, so KAcc
+  will give the same numbers to real bills.
+- Printing uses the browser's print dialog: choose the continuous-paper printer, 100% scale, no margins and no
+  headers. The positions still have to be fitted to the real paper (TRACKER.md, Phase 2).
 - What each role may open and change is in `kacc_web/roles.py`.
 - Tests use their own database with made-up bills: `uv run --env-file .env pytest`.
 - Working on the pages: `docker compose up -d db`, then `uv run --env-file .env uvicorn kacc_web.main:app --reload`

@@ -9,13 +9,13 @@ Until the switch-over KAcc stays the master, so this can be repeated with every 
 - rows that disappeared from KAcc become inactive; rows made here are left alone
 If someone has edited records here since the last run, it stops unless --overwrite is given.
 
-NEVER run it after the switch-over: it would put KAcc's old values back.
+It refuses to run after the switch-over, when it would put KAcc's old values back.
 """
 import sys
 
 import psycopg
 
-from . import audit
+from . import TRIAL, audit
 from .db import migrate
 
 # The two catch-all codes are lump sums and free text, not products (BUSINESS_RULES.md W5).
@@ -36,6 +36,12 @@ PARTY = {
     "remarks": "coalesce(trim(remarks), '')",
     "active": "coalesce(canceled, 'N') <> 'Y'",
 }
+# The billing round is only written on the bills ("ตัด25", "สิ้นเดือน"), so take each customer's latest.
+CUSTOMERS = """(SELECT a.*, r.re FROM kacc9.armas a LEFT JOIN (
+    SELECT DISTINCT ON (acctno) acctno, trim(re) AS re FROM kacc9.simas
+    WHERE trim(re) <> '' ORDER BY acctno, billdate DESC, id DESC) r USING (acctno)) c"""
+CUTOFF = """CASE WHEN re = 'สิ้นเดือน' THEN 0 WHEN re ~ '^ตัด *([0-2]?[0-9]|3[01])$' THEN substring(re FROM '[0-9]+')::int END"""
+
 # table: (where the rows come from, {column: how to get it})
 SOURCES = {
     "categories": ("kacc9.icmain", {"code": "main::text", "name": "trim(name)", "active": "true"}),
@@ -62,13 +68,15 @@ SOURCES = {
             "active": "coalesce(canceled, 'N') <> 'Y'",
         },
     ),
-    "customers": ("kacc9.armas", PARTY),
+    "customers": (CUSTOMERS, PARTY | {"cutoff_day": CUTOFF}),
     "suppliers": ("kacc9.apmas", PARTY),
 }
 
 
 def load(overwrite: bool = False) -> dict[str, tuple[int, int, int]]:
     """Returns {table: (added, updated, made inactive)}."""
+    if not TRIAL:
+        sys.exit("The switch-over is done (TRIAL is False): KAcc is no longer the master.")
     result = {}
     with psycopg.connect() as con:
         migrate(con)

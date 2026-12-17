@@ -20,13 +20,17 @@ Header
                                       TAX = AFTERTAX - BEFORETAX
   payment split: CASHAMT + CHKAMT + DUEAMT = AFTERTAX
   DUEDATE  = last day of the month TERM/30 months after the bill month, plus
-             one month when a sales bill is dated after the 24th (billing
-             cut-off). Purchases: no cut-off, and many are typed by hand.
+             one month when a sales bill is dated on or after the customer's
+             cut-off day. KAcc writes that day on the bill in RE: "ตัด25",
+             "ตัด20", or "สิ้นเดือน" (no cut-off). With neither RE nor TERM the
+             bill is due on its own date. Purchases: no cut-off, and many are
+             typed by hand.
 """
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from collections import defaultdict
 from datetime import date, timedelta
@@ -46,6 +50,14 @@ def due_month_end(bill: date, term: int, cutoff: int) -> date:
     months = term // 30 + (bill.day > cutoff)
     y, m = divmod(bill.month - 1 + months + 1, 12)   # month after the target
     return date(bill.year + y, m + 1, 1) - timedelta(days=1)
+
+
+def due_by_round(bill: date, term: int, re_text: str) -> date:
+    """The due date with the cut-off day KAcc wrote on the bill."""
+    if not re_text and not term:
+        return bill
+    m = re.fullmatch(r"ตัด\s*(\d+)", re_text)
+    return due_month_end(bill, term, int(m[1]) - 1 if m and int(m[1]) else 31)
 
 
 def chain(gross, ds):
@@ -94,7 +106,8 @@ def header_tests(con, side: str):
     rows = con.execute(
         f"""SELECT JOURTYPE, BILLNO, {acct}, BILLTYPE, TAXIC, coalesce(VAT,0), coalesce(DISCOUNT,0), coalesce(DEDUCT,0),
                    BEFORETAX, TAX, AFTERTAX, CASHAMT, CHKAMT, DUEAMT, BILLDATE, TERM, DUEDATE,
-                   coalesce(CANCELED,'N'), trim(coalesce(PO,'')), coalesce(EXEMPT,0)
+                   coalesce(CANCELED,'N'), trim(coalesce(PO,'')), coalesce(EXEMPT,0),
+                   {"trim(coalesce(RE,''))" if side == "sales" else "''"}, {"CASHED" if side == "sales" else "'N'"}
             FROM {mas}"""
     ).fetchall()
     # Original bills a return can point to (its PO field), by (BILLNO, ACCTNO for purchases)
@@ -112,7 +125,7 @@ def header_tests(con, side: str):
             examples[rule].append(ex)
 
     for (jt, no, ac, btype, taxic, vat, disc, deduct, bt, tax, at, cash, chk, due,
-         bdate, term, duedate, canceled, po, exempt) in rows:
+         bdate, term, duedate, canceled, po, exempt, re_text, cashed) in rows:
         if canceled == "Y":
             c["cancelled"] += 1
             continue
@@ -167,9 +180,15 @@ def header_tests(con, side: str):
             B, t = date.fromisoformat(bdate), int(term)
             hit("DUEDATE = BILLDATE + TERM days [rejected]",
                 (B + timedelta(days=t)).isoformat() == duedate, (no, bdate, term, duedate))
+            if side == "sales" and btype == "1" and cashed != "Y":
+                for since in ("", "2023-01-01"):
+                    if bdate >= since:
+                        hit("credit bills: DUEDATE = end of month(bill month + TERM/30, +1 from the cut-off day in RE)"
+                            + (", since 2023" if since else ""),
+                            due_by_round(B, t, re_text).isoformat() == duedate, (no, bdate, term, re_text, duedate))
             for cut in (24, 31):
                 label = "+1 if after the 24th" if cut == 24 else "no billing cut-off"
-                rej = "" if (side, cut) in (("sales", 24), ("purchases", 31)) else " [rejected]"
+                rej = "" if (side, cut) == ("purchases", 31) else " [rejected]"
                 hit(f"DUEDATE = end of month(bill month + TERM/30, {label}){rej}",
                     due_month_end(B, t, cut).isoformat() == duedate, (no, bdate, term, duedate))
     return c, examples

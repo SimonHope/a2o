@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, masters, users
+from . import auth, masters, sales, users
 from .db import migrate, pool
 
 DIST = Path(__file__).parent.parent / "web" / "dist"
@@ -28,7 +28,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="kacc-web", lifespan=lifespan)
-for module in (auth, masters, users):
+for module in (auth, masters, sales, users):
     app.include_router(module.router)
 
 
@@ -57,7 +57,11 @@ def list_bills(
     page: Annotated[int, Query(ge=1, le=100_000)] = 1,
 ) -> dict[str, Any]:
     """Bills by number, customer/supplier code or name, and bill date. Newest first."""
-    head, _ = TABLES[kind]
+    old = f"""SELECT id, NULL::bigint AS new_id, billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax,
+                     aftertax, coalesce(canceled, 'N') = 'Y' AS canceled FROM {TABLES[kind][0]}"""
+    new = f"""UNION ALL SELECT id, new_id, billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax,
+                     aftertax, canceled FROM ({sales.AS_KACC}) s""" if kind == "sales" else ""
+    head = f"({old} {new}) b"
     where, params = ["true"], {"q": q.strip().lower(), "from": date_from, "to": date_to}
     if params["q"]:
         where.append(
@@ -71,10 +75,9 @@ def list_bills(
     with pool.connection() as con:
         total = con.execute(f"SELECT count(*) AS n FROM {head} WHERE {condition}", params).fetchone()["n"]
         rows = con.execute(
-            f"""SELECT billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax, aftertax,
-                       coalesce(canceled, 'N') = 'Y' AS canceled
+            f"""SELECT new_id, billno, billdate, billtype, jourmode, acctno, acctname, beforetax, tax, aftertax, canceled
                 FROM {head} WHERE {condition}
-                ORDER BY billdate DESC, id DESC LIMIT {PAGE_SIZE} OFFSET {(page - 1) * PAGE_SIZE}""",
+                ORDER BY billdate DESC, new_id DESC NULLS LAST, id DESC LIMIT {PAGE_SIZE} OFFSET {(page - 1) * PAGE_SIZE}""",
             params,
         ).fetchall()
         # Sales dates are reliable; purchases contain mistyped future dates.

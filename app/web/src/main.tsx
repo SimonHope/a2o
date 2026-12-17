@@ -3,15 +3,17 @@ import "@fontsource/ibm-plex-sans-thai-looped/600.css";
 import "./style.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router";
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import { Login, NewPassword } from "./Account";
 import { api, SIGNED_OUT, type User } from "./api";
 import { BillPage } from "./BillPage";
 import { BillSearch } from "./BillSearch";
+import { SaleForm } from "./SaleForm";
 import { MASTERS, MasterList, MasterPage } from "./Masters";
 import { Users } from "./Users";
 
 function App() {
+  const location = useLocation();
   const [user, setUser] = useState<User | null>();
   const [error, setError] = useState("");
 
@@ -29,6 +31,7 @@ function App() {
 
   const signOut = () => api("/api/logout", { body: {} }).then(() => setUser(null), (e: Error) => alert(e.message));
   const masters = (Object.keys(MASTERS) as (keyof typeof MASTERS)[]).filter((kind) => user.can_view.includes(kind));
+  const canSell = user.can_edit.includes("sales");
   return (
     <>
       <header>
@@ -43,14 +46,15 @@ function App() {
       </header>
       <main className="page">
         <Routes>
-          <Route path="/sales" element={<BillSearch key="sales" kind="sales" />} />
-          <Route path="/sales/bill" element={<BillPage kind="sales" />} />
+          <Route path="/sales" element={<BillSearch key="sales" kind="sales" canEdit={canSell} />} />
+          <Route path="/sales/bill" element={<BillPage kind="sales" canEdit={canSell} />} />
+          {canSell && <Route path="/sales/new" element={<SaleForm trial={user.trial} key={location.search} />} />}
           <Route path="/purchases" element={<BillSearch key="purchases" kind="purchases" />} />
           <Route path="/purchases/bill" element={<BillPage kind="purchases" />} />
           {masters.map((kind) => (
             <Route key={kind} path={`/${kind}`}>
-              <Route index element={<MasterList key={kind} kind={kind} canEdit={user.can_edit.includes(kind)} />} />
-              <Route path=":id" element={<MasterPage key={kind} kind={kind} canEdit={user.can_edit.includes(kind)} />} />
+              <Route index element={<MasterList key={kind} kind={kind} user={user} />} />
+              <Route path=":id" element={<MasterPage key={kind} kind={kind} user={user} />} />
             </Route>
           ))}
           {user.can_view.includes("users") && <Route path="/users" element={<Users me={user.id} />} />}

@@ -6,6 +6,7 @@ export type User = {
   display_name: string;
   role: string;
   must_change_password: boolean;
+  trial: boolean;
   can_view: string[];
   can_edit: string[];
 };
@@ -15,6 +16,8 @@ export type Kind = "sales" | "purchases";
 type Num = string | null;
 
 export type BillRow = {
+  /** Only on bills made in this system. */
+  new_id?: number | null;
   billno: string;
   billdate: string;
   billtype: string;
@@ -38,11 +41,34 @@ export type Bill = BillRow & {
   term: number | null;
   remarks: string | null;
   deduct: Num;
-  vat: number | null;
+  vat: number | string | null;
 };
+/** What only bills made in this system have. */
+export type Sale = {
+  id: number;
+  is_return: boolean;
+  vat: boolean;
+  cash: boolean;
+  phone: string;
+  tax_id: string;
+  branch: string;
+  original_total: Num;
+  correct_value: Num;
+  cancel_reason: string;
+  created_at: string;
+  created_by: string;
+  canceled_at: string | null;
+  canceled_by: string | null;
+  words: string;
+  trial: boolean;
+  billing_month: number;
+  company: { name: string; address: string; tax_id: string };
+};
+export type BillData = { bills: Bill[]; lines: Line[]; sale?: Sale };
 export type Line = {
   line: number;
   bcode: string | null;
+  part_no?: string;
   detail: string | null;
   qty: Num;
   ui: string | null;

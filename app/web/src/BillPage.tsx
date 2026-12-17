@@ -1,18 +1,31 @@
-import { useNavigate, useSearchParams } from "react-router";
-import { type Bill, type Kind, type Line, useApi } from "./api";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { api, type Bill, type BillData, type Kind, type Line, type Sale, useApi, useSubmit } from "./api";
 import { PARTY, Tags } from "./BillSearch";
-import { discounts, num, thaiDate } from "./format";
+import { discounts, num, thaiDate, thaiTime } from "./format";
+import { Paper } from "./Paper";
 
-export function BillPage({ kind }: { kind: Kind }) {
+export function BillPage({ kind, canEdit }: { kind: Kind; canEdit?: boolean }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { data, error, loading } = useApi<{ bills: Bill[]; lines: Line[] }>(`/api/bills/${kind}/detail?${params}`);
+  const id = params.get("id");
+  const { data, error, loading, reload } = useApi<BillData>(id ? `/api/sales/${id}` : `/api/bills/${kind}/detail?${params}`);
+  const bill = data?.bills[0];
+  // A number KAcc used twice can't be copied: its lines can't be told apart.
+  const reusable = canEdit && data?.bills.length === 1 && !loading;
+  const from = id ? `id=${id}` : `no=${encodeURIComponent(bill?.billno ?? "")}`;
   // Opened from a link, there is no search page to go back to.
   const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate(`/${kind}`));
 
   return (
     <>
-      <button type="button" className="quiet" onClick={back}>กลับไปหน้าค้นหา</button>
+      <div className="actions">
+        <button type="button" className="quiet" onClick={back}>กลับไปหน้าค้นหา</button>
+        {data?.sale && <button type="button" onClick={() => window.print()}>พิมพ์</button>}
+        {reusable && <Link className="button quiet" to={`/sales/new?${from}`}>ทำบิลใหม่จากบิลนี้</Link>}
+        {reusable && bill?.billtype === "1" && !bill.canceled && (
+          <Link className="button quiet" to={`/sales/new?${from}&return=1`}>ลดหนี้ / รับคืน</Link>
+        )}
+      </div>
       {loading && <p role="status">กำลังโหลด…</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {data && (
@@ -24,6 +37,8 @@ export function BillPage({ kind }: { kind: Kind }) {
           )}
           {data.bills.map((b, i) => <Head key={i} bill={b} kind={kind} />)}
           <Lines lines={data.lines} />
+          {data.sale && <Issued sale={data.sale} canCancel={Boolean(canEdit)} onDone={reload} />}
+          {data.sale && <Paper bill={data.bills[0]} lines={data.lines} sale={data.sale} />}
         </>
       )}
     </>
@@ -47,7 +62,7 @@ function Head({ bill: b, kind }: { bill: Bill; kind: Kind }) {
   const totals: [string, string | null][] = [
     [isReturn ? "มูลค่าตามใบกำกับเดิม" : "ส่วนลดท้ายบิล", deduct],
     ["ก่อนภาษี", num(b.beforetax)],
-    [`ภาษี${b.vat ? ` ${b.vat}%` : ""}`, num(b.tax)],
+    [`${b.jourmode === "2" && Number(b.vat) ? "ปรับยอด" : "ภาษี"}${Number(b.vat) ? ` ${b.vat}%` : ""}`, num(b.tax)],
     ["ยอดรวม", num(b.aftertax)],
   ];
   return (
@@ -63,6 +78,33 @@ function Head({ bill: b, kind }: { bill: Bill; kind: Kind }) {
         <Facts rows={totals} className="totals" />
       </div>
       {b.taxic === "Y" && <p className="muted">ราคาในรายการรวมภาษีแล้ว</p>}
+    </section>
+  );
+}
+
+function Issued({ sale: s, canCancel, onDone }: { sale: Sale; canCancel: boolean; onDone: () => void }) {
+  const { error, busy, onSubmit } = useSubmit(async (form) => {
+    await api(`/api/sales/${s.id}/cancel`, { body: { reason: form.get("reason") } });
+    onDone();
+  });
+  return (
+    <section className="card">
+      <p>ออกบิลโดย {s.created_by} {thaiTime(s.created_at)}</p>
+      {s.canceled_at ? (
+        <p className="error">ยกเลิกโดย {s.canceled_by} {thaiTime(s.canceled_at)} เหตุผล: {s.cancel_reason}</p>
+      ) : canCancel && (
+        <details>
+          <summary>ยกเลิกบิลนี้</summary>
+          <form className="search" onSubmit={onSubmit}>
+            <label className="wide">
+              เหตุผลที่ยกเลิก (ยกเลิกแล้วแก้กลับไม่ได้ และเลขที่บิลจะไม่ถูกใช้ซ้ำ)
+              <input name="reason" maxLength={200} autoComplete="off" required />
+            </label>
+            <button className="danger" disabled={busy}>ยืนยันยกเลิกบิล</button>
+          </form>
+          <p className="error" role="alert">{error}</p>
+        </details>
+      )}
     </section>
   );
 }

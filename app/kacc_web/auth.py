@@ -8,6 +8,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
+from . import TRIAL
 from .db import pool
 from .roles import EDIT, VIEW, allowed
 
@@ -73,6 +74,7 @@ def require(roles: set[str]):
 def _public(user: dict) -> dict[str, Any]:
     return {
         **{k: user[k] for k in ("id", "username", "display_name", "role", "must_change_password")},
+        "trial": TRIAL,
         "can_view": allowed(VIEW, user["role"]),
         "can_edit": allowed(EDIT, user["role"]),
     }

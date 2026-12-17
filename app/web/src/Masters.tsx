@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
-import { api, useApi, useSubmit } from "./api";
+import { api, useApi, useSubmit, type User } from "./api";
 import { num, thaiTime } from "./format";
 import { Pager } from "./Pager";
 
@@ -26,7 +26,7 @@ const identity = (noun: string): Field[] => [
   { name: "code", label: `รหัส${noun}`, required: true, hint: "ตั้งแล้วเปลี่ยนไม่ได้" },
   { name: "name", label: `ชื่อ${noun}`, required: true, wide: true },
 ];
-const party = (title: string): Master => ({
+const party = (title: string, more: Field[] = []): Master => ({
   title,
   noun: title,
   search: "รหัส ชื่อ เบอร์โทร หรือเลขผู้เสียภาษี",
@@ -43,6 +43,7 @@ const party = (title: string): Master => ({
     { name: "email", label: "อีเมล" },
     { name: "contact", label: "ผู้ติดต่อ" },
     { name: "term_days", label: "เครดิต (วัน)", type: "days", empty: "0" },
+    ...more,
     { name: "remarks", label: "หมายเหตุ", wide: true },
     { name: "vat", label: "ออกบิล VAT", type: "check" },
     ACTIVE,
@@ -79,14 +80,17 @@ export const MASTERS = {
     columns: ["code", "name"],
     fields: [...identity("หมวด"), ACTIVE],
   },
-  customers: party("ลูกค้า"),
+  customers: party("ลูกค้า", [
+    { name: "cutoff_day", label: "วันตัดรอบบิล", type: "days", empty: null, hint: "25 = บิลตั้งแต่วันที่ 25 ไปรอบหน้า, 0 = สิ้นเดือน, ว่าง = ครบกำหนดวันที่ออกบิล" },
+  ]),
   suppliers: party("ผู้ขาย"),
 } satisfies Record<string, Master>;
 
-type Props = { kind: keyof typeof MASTERS; canEdit: boolean };
+type Props = { kind: keyof typeof MASTERS; user: User };
 const isNumber = (f: Field) => f.type === "money" || f.type === "percent" || f.type === "days";
 
-export function MasterList({ kind, canEdit }: Props) {
+export function MasterList({ kind, user }: Props) {
+  const canEdit = user.can_edit.includes(kind);
   const master: Master = MASTERS[kind];
   const [params, setParams] = useSearchParams();
   const { data, error, loading } = useApi<List>(`/api/${kind}?${params}`);
@@ -151,7 +155,8 @@ export function MasterList({ kind, canEdit }: Props) {
   );
 }
 
-export function MasterPage({ kind, canEdit }: Props) {
+export function MasterPage({ kind, user }: Props) {
+  const canEdit = user.can_edit.includes(kind);
   const master: Master = MASTERS[kind];
   const { id } = useParams();
   const isNew = id === "new";
@@ -195,8 +200,7 @@ export function MasterPage({ kind, canEdit }: Props) {
       {(isNew || (record && !loading)) && (kind !== "products" || categories) && (
         <form className="card" onSubmit={onSubmit} onChange={() => setSaved(false)} key={record ? `${record.id}.${record.version}` : "new"}>
           <h1>{record ? record.name : `เพิ่ม${master.noun}`}</h1>
-          {/* Remove at the switch-over, when this system becomes the master. */}
-          {canEdit && <p className="notice">ช่วงทดลอง: KAcc ยังเป็นข้อมูลหลัก สิ่งที่แก้ที่นี่จะถูกแทนด้วยข้อมูล KAcc ตอนโหลดครั้งถัดไป</p>}
+          {canEdit && user.trial && <p className="notice">ช่วงทดลอง: KAcc ยังเป็นข้อมูลหลัก สิ่งที่แก้ที่นี่จะถูกแทนด้วยข้อมูล KAcc ตอนโหลดครั้งถัดไป</p>}
           <fieldset disabled={!canEdit}>
             <div className="fields">
               {master.fields.map((f) => {
