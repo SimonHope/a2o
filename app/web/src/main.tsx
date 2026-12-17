@@ -23,6 +23,7 @@ function App() {
   const [user, setUser] = useState<User | null>();
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false); // only matters on narrow screens
+  const [menuHidden, setMenuHidden] = useState(localStorage.menu === "hidden"); // only on wide ones, kept in this browser
 
   useEffect(() => {
     const signedOut = () => setUser(null);
@@ -38,6 +39,10 @@ function App() {
 
   const signOut = () => api("/api/logout", { body: {} }).then(() => setUser(null), (e: Error) => alert(e.message));
   const masters = (Object.keys(MASTERS) as (keyof typeof MASTERS)[]).filter((kind) => user.can_view.includes(kind));
+  const toggleMenu = () => {
+    localStorage.menu = menuHidden ? "shown" : "hidden";
+    setMenuHidden(!menuHidden);
+  };
   const canSell = user.can_edit.includes("sales");
   const canBuy = user.can_edit.includes("purchases");
   const canBill = user.can_edit.includes("billing");
@@ -50,8 +55,11 @@ function App() {
   ] as const;
   return (
     <>
-      <header>
+      <header className={menuHidden ? "narrow" : undefined}>
         <Link to="/sales" className="brand" onClick={() => setMenuOpen(false)}><Logo /></Link>
+        <button type="button" className="item hide-button" aria-label={menuHidden ? "แสดงเมนู" : "ซ่อนเมนู"} title={menuHidden ? "แสดงเมนู" : "ซ่อนเมนู"} aria-expanded={!menuHidden} aria-controls="menu" onClick={toggleMenu}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={`M4 4h16v16H4zM9 4v16${menuHidden ? "M13 9l3 3-3 3" : "M16 9l-3 3 3 3"}`} /></svg>
+        </button>
         <button type="button" className="item menu-button" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
           เมนู

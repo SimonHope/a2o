@@ -130,7 +130,7 @@ header section .item::before { content: ""; width: 0.4rem; height: 0.4rem; borde
 .item:hover { background: var(--hover); }
 .item.active { color: var(--primary-strong); background: var(--side-active); font-weight: 600; }
 header svg { width: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.menu-button { display: none; }
+.menu-button, .hide-button { display: none; }
 .brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.35rem; font-weight: 600; line-height: 1.5; color: var(--text); text-decoration: none; }
 header .brand { padding: 0 0.5rem; }
 .account .brand { margin-bottom: 1.5rem; }
@@ -173,7 +173,7 @@ header .brand { padding: 0 0.5rem; }
 .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
 .scroll[aria-busy="true"] { opacity: 0.6; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 0.65rem 1rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+th, td { padding: 0.65rem 0.75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
 th { font-size: 0.9rem; font-weight: 400; color: var(--muted); white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: var(--hover); }
@@ -238,6 +238,16 @@ tr.sum td { font-weight: 600; background: var(--soft); color: var(--text); font-
 
 .paper { display: none; }
 
+@media (min-width: 1001px) {
+  .hide-button { display: flex; position: absolute; top: 0.5rem; right: 0.5rem; width: auto; }
+  /* Hidden, the menu leaves a strip with the logo and the button, and the page gets the room. */
+  #root:has(> .narrow) { grid-template-columns: 4rem minmax(0, 1fr); }
+  .narrow { align-items: center; }
+  .narrow #menu { display: none; }
+  .narrow .brand { font-size: 0; gap: 0; padding: 0; }
+  .narrow .hide-button { position: static; }
+  .narrow + .page { max-width: 1600px; }
+}
 /* With a mouse the menu can be tighter, so it fits a small laptop screen. */
 @media (min-width: 1001px) and (pointer: fine) {
   .item { min-height: 32px; }
