@@ -4,7 +4,7 @@
 **Done when:** for the same month-end, the new system's trial balance, stock valuation, and
 customer and supplier balances match KAcc. Then KAcc can be retired.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-17_
 
 ## Phases
 
@@ -12,19 +12,22 @@ _Last updated: 2026-12-12_
 |---|---|---|---|---|
 | 0 | Data import and checks | ✅ Done (2026-12-02) | 1–2 wk | Importer in `importer/` |
 | 1 | Work out KAcc's business rules | 🔄 Data analysis done (W1–W12, 2026-12-02); VM tests and staff questions pending | ongoing, per module | See BUSINESS_RULES.md appendices A and B. Needs a Windows VM with KAcc. |
-| 2 | Build modules (order below) | ⬜ Not started | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
+| 2 | Build modules (order below) | 🔄 Phase A built (2026-12-17) | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
 | 3 | Run both systems side by side, then switch | ⬜ Not started | 1–2 month-ends | Compare totals at each month-end |
 
-**Phase 2 build order and estimates:**
-1. Data model and basic screens: products, customers, suppliers (2–4 wk)
-2. Inventory, sales and purchasing documents with posting rules (6–10 wk)
-3. Billing notes, customer and supplier payments (a new process; KAcc never recorded them),
-   withholding tax (4–6 wk)
-4. General ledger and financial statements: only if decided. KAcc's were never used (W1). (4–8 wk)
-5. Thai tax reports (2–4 wk)
-6. Print forms, only the 20–40 actually used (3–6 wk). Shortlist from the server's form dates:
-   see "Print forms shortlist" below. Rebuild spec for those 30 (about 16 layouts): [FORMS.md](FORMS.md)
-7. POS, repair service and time clock, only if used (2–4 wk each)
+**Phase 2 build order and estimates** (reordered 2026-12-17: sales before purchasing, because
+purchasing waits for the biggest open decision):
+- **A.** ✅ Sign-in, data in PostgreSQL, read-only search of old bills
+- **B.** Master data: products, customers, suppliers, categories, staff (2–3 wk)
+- **C.** Sales documents, numbering, proposed prices, returns and their three main print forms (6–8 wk)
+- **D.** Purchasing, purchase orders, stock and cost (6–8 wk)
+- **E.** Billing notes, customer and supplier payments (a new process; KAcc never recorded them),
+  withholding tax (4–6 wk)
+- **F.** Reports, Thai tax reports and the remaining print forms, only the 20–40 actually used (3–5 wk).
+  Shortlist below, rebuild spec for those 30 (about 16 layouts): [FORMS.md](FORMS.md)
+- **G.** Parallel run and switch-over (phase 3 above)
+- Only if decided: general ledger and financial statements (never used in KAcc, W1; 4–8 wk); POS, repair
+  service and time clock (2–4 wk each)
 
 ## Done log
 
@@ -112,6 +115,16 @@ _Last updated: 2026-12-12_
   built and maintained **in-house by the project owner** with AI help. The other rows of ARCHITECTURE.md's
   target stack (PostgreSQL, React, Docker, HTML → PDF) stay as proposed.
 
+- 2026-12-17: **Phase A built** (`app/`, how to run it in README.md): accounts and sign-in, and read-only
+  search of old sales and purchase bills, on FastAPI + PostgreSQL + React in Docker.
+  - 1,697,016 rows loaded (bills, lines, products, customers, suppliers). Row counts and the exact sum of
+    every number column equal SQLite's, and the invoice-total check gives the same result in PostgreSQL:
+    146,198 / 146,331 sales and 264,504 / 264,606 purchases.
+  - **No roles yet:** all 12 people with module rights in KAcc can open both sales and purchase bills, so
+    there is nothing to separate until documents can be edited.
+  - Repeated numbers (2 sales, 33 purchase) are shown as one page with every header, because their lines
+    can't be told apart.
+
 ## Remaining tasks
 
 ### Phase 0 follow-ups
@@ -127,11 +140,12 @@ _Last updated: 2026-12-12_
       server queries only need to confirm nothing was added since
 - [x] Use the shared folder's file dates to shortlist the print forms still in use (`forms_inventory.py`)
 - [ ] Confirm the print-form shortlist with staff
-- [ ] Load into PostgreSQL once the stack is decided (use exact decimals for money)
+- [x] Load into PostgreSQL with exact decimals (`kacc_web/load_history.py`). Receipts, vouchers and orders follow with the phases that need them
 - [ ] Import the other tables: `ASCO/Config`, `Database/*.SDF` templates (if needed)
 - [x] `PAYSTAT` meaning worked out: `=` not billed, `%` on a billing note, `$` paid (W6)
 - [ ] Find out what `=DONE=` in `SIMAS.ADDR2` means (ask staff)
-- [ ] A small read-only web page to browse historical invoices (a quick win for staff)
+- [x] A small read-only web page to browse historical invoices (Phase A)
+- [ ] Show it to staff and collect what they miss. Needs the office server first, or a demo on the MacBook
 
 ### Phase 1: business rules
 - [x] Data analysis W1–W12: usage and scope, numbering, arithmetic and VAT, prices, stock, cost,
@@ -144,11 +158,13 @@ _Last updated: 2026-12-12_
 - [ ] Run the VM tests T1–T5 (`VM_TEST_PROTOCOL.md`: numbering, rounding/cut-off,
       proposed prices, stock count, cost fields), then mark the confirmed rules in BUSINESS_RULES.md
 - [ ] Confirm the proposed scope (W1) with staff, then mark ✂️ the modules that are dropped
-- [ ] Export the expected results from `analysis/` as language-neutral test data once the stack is chosen
+- [x] ~~Export the expected results from `analysis/` as test data~~ Not needed: the app is in Python and can test against the `kacc9` tables
 
 ### Phase 2: build
 - [x] Decide the stack: Python (FastAPI), office server, maintained in-house (2026-12-12)
-- [ ] Set up the app repo, CI, database migrations and authentication
+- [x] App folder, database migrations and sign-in (Phase A)
+- [ ] Check that the CI workflow (`.github/workflows/app.yml`) passes after the first push
+- [ ] Before real use: HTTPS on the office server (the sign-in cookie requires it), scheduled `pg_dump`, roles, audit log
 - [ ] Choose the office server machine, and decide remote access and off-site backups (open decisions below)
 - [ ] Build modules in the order above, each with tests from Phase 1
 - [ ] Rebuild the print forms staff really use, as PDFs (spec: FORMS.md, rules: BUSINESS_RULES F)

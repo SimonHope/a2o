@@ -7,3 +7,11 @@ __pycache__/
 *.pyc
 .DS_Store
 *.new
+
+# App
+.env
+node_modules/
+dist/
+.venv/
+.pytest_cache/
+*.tsbuildinfo

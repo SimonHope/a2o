@@ -3,6 +3,30 @@
 A web-based replacement for KAcc9 (Kane Software). The full plan, with
 phases and estimates, is in the assessment that started this project.
 
+## The web app (`app/`)
+
+Phase A: sign in, then search KAcc's old sales and purchase bills, read-only. FastAPI + PostgreSQL
+behind a React page. Needs Docker (with compose and buildx) and [uv](https://docs.astral.sh/uv/).
+Run everything from `app/`:
+
+```sh
+cp .env.example .env                 # then set PGPASSWORD, e.g. from: openssl rand -hex 20
+docker compose up -d --build         # database + app on http://localhost:8000
+uv run --env-file .env python -m kacc_web.load_history ../data/asco.sqlite   # ~20 s, repeatable
+uv run --env-file .env python -m kacc_web.users add <username> "<display name>"
+```
+
+- `users add` prints a temporary password that has to be changed at first sign-in. `users reset` gives
+  a new one and `users disable` closes the account. KAcc's own passwords and PINs are never copied.
+- `load_history` replaces the old bills with the ones in the given file (use it for a fresh backup too).
+  It compares row counts and the exact sum of every number column with SQLite before it switches over.
+  Accounts are kept.
+- Tests use their own database with made-up bills: `uv run --env-file .env pytest`.
+- Working on the pages: `docker compose up -d db`, then `uv run --env-file .env uvicorn kacc_web.main:app --reload`
+  and, in `web/`, `npm ci && npm run dev`.
+- **The Docker volume `kacc_pgdata` now holds company data too.** `docker compose down -v` deletes it,
+  accounts included.
+
 ## Phase 0: data import (done)
 
 `importer/` reads KAcc9's backup tables (`<company>/Backup5/*`) and loads

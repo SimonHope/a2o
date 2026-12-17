@@ -38,6 +38,10 @@ kaccount/
 │   └── Drivers/               cracked software: never open, extract or copy
 └── kacc-web/                 this project
     ├── importer/             Phase 0: Backup5 → SQLite (+ verify_import.py)
+    ├── app/                  the new system (FastAPI + PostgreSQL + React). How to run it: README.md
+    │   ├── kacc_web/         main.py (API), auth.py, load_history.py (SQLite → PostgreSQL), migrations/*.sql
+    │   ├── tests/            pytest on made-up bills, in a separate database
+    │   └── web/              React pages (Vite)
     ├── analysis/             read-only rule checks, one script per BUSINESS_RULES section;
     │                         lib.py = shared helpers, run_all.py = everything
     └── data/                 imported database. Real company data incl. plain-text PINs, git-ignored
@@ -67,6 +71,13 @@ python3 -I analysis/forms_inventory.py ../KAcc9/ASCO/Forms "../KAcc9_ตัว�
 # FORMS.md = the 30 shortlisted forms; how to regenerate it is in its intro.
 python3 -I analysis/forms_spec.py ../KAcc9/ASCO/Forms "ใบกำกับภาษีขาย_ASCO" --db data/asco.sqlite
 python3 -I analysis/forms_spec.py ../KAcc9/ASCO/Forms "../KAcc9_ตัวลูก/ASCO/Forms" --all-check
+```
+
+```sh
+# The app, from app/ (setup in README.md)
+docker compose up -d --build
+uv run --env-file .env pytest
+uv run --env-file .env python -m kacc_web.load_history ../data/asco.sqlite
 ```
 
 ## Key facts about KAcc data
@@ -105,6 +116,10 @@ python3 -I analysis/forms_spec.py ../KAcc9/ASCO/Forms "../KAcc9_ตัวลู�
 - **Never copy credentials** from `Config/Share.ini` or `Local.ini` into code, docs or commits.
   They're stored there in plain text. **Never print or write** names, addresses, logins,
   passwords, PINs or hashes from `ARMAS`/`APMAS`/`USERS`/`PSMAS`. Analysis output uses codes and counts only.
+- **In PostgreSQL, KAcc's old data lives in the schema `kacc9`**, which every `load_history` run drops and
+  rebuilds. Never put new tables there, never add a foreign key to it, and don't name a schema like the
+  database user (`kacc`): PostgreSQL would then create the app's tables in it.
+- **Screenshots and demos use made-up data**, not the real database.
 - **Never migrate passwords or PINs** to the new system. Users set new ones.
 - **Don't decompile `KAcc.exe`** until someone confirms the Kane Software license allows it.
   Learn the rules by diffing tables before and after test entries in KAcc on a Windows VM.

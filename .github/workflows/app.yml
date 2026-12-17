@@ -1,0 +1,30 @@
+name: app
+on:
+  push:
+    paths: ["app/**", ".github/workflows/app.yml"]
+  pull_request:
+    paths: ["app/**", ".github/workflows/app.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: kacc, POSTGRES_PASSWORD: ci }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    env: { PGHOST: 127.0.0.1, PGUSER: kacc, PGPASSWORD: ci }
+    defaults:
+      run: { working-directory: app }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run --frozen pytest
+      - uses: actions/setup-node@v7
+        with: { node-version: 26 }
+      - run: npm ci
+        working-directory: app/web
+      - run: npm run build
+        working-directory: app/web

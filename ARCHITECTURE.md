@@ -1,8 +1,8 @@
 # Architecture
 
-> **Status:** Only Phase 0 (data import: Python + SQLite) is built. **Decided 2026-12-12:**
-> Python (FastAPI) backend, hosted on an office server, maintained in-house. The other rows of
-> "Target stack" are still **proposed** ([TRACKER.md](TRACKER.md#open-decisions)).
+> **Status:** Phase 0 (data import) and Phase A (`app/`: sign-in and read-only search of old bills on
+> FastAPI + PostgreSQL + React, in Docker) are built. Printing, exports, roles, the audit log, HTTPS and
+> scheduled backups are still **proposed** ([TRACKER.md](TRACKER.md#open-decisions)).
 
 ## Research tools vs the product
 
@@ -15,9 +15,8 @@ the backend stack.
 | `analysis/` | Read-only scripts that test KAcc's rules against historical data and print match rates | Kept as research tools. Never imported by the app. |
 | `BUSINESS_RULES.md` | The rules as language-neutral formulas, with match rates | The specification the new system is built from |
 
-Once the stack is chosen, the expected results the scripts take from KAcc's data will be
-exported as language-neutral test data (JSON/CSV of inputs and expected outputs), so the app's
-test suite can use them in any language.
+The app is in Python and has KAcc's history in PostgreSQL (schema `kacc9`), so the "same result as
+KAcc" checks can run against those tables directly. No separate test-data export is needed.
 
 ## Target stack (proposed)
 
@@ -58,12 +57,11 @@ flowchart LR
     B --> C["import_to_sqlite.py<br/>convert types"]
     C --> D[("SQLite<br/>data/asco.sqlite")]
     D --> E["verify_import.py<br/>counts · conversions · totals"]
-    D -. "Phase 2" .-> F[("PostgreSQL")]
-    F -.-> G["Web API"]
-    G -.-> H["Browser (React)"]
+    D --> I["load_history.py<br/>counts · exact sums"]
+    I --> F[("PostgreSQL<br/>schema kacc9")]
+    F --> G["FastAPI"]
+    G --> H["Browser (React)"]
 ```
-
-Solid lines are built; dotted lines are planned.
 
 ### Working out the business rules (Phase 1), then building them (Phase 2)
 

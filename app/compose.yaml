@@ -1,0 +1,29 @@
+name: kacc
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: kacc
+      POSTGRES_DB: kacc
+      POSTGRES_PASSWORD: ${PGPASSWORD:?set PGPASSWORD in .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql"]
+    healthcheck:
+      test: pg_isready -U kacc -h 127.0.0.1
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
+  web:
+    build: .
+    environment:
+      PGHOST: db
+      PGUSER: kacc
+      PGDATABASE: kacc
+      PGPASSWORD: ${PGPASSWORD:?set PGPASSWORD in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-1}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+volumes:
+  pgdata:
