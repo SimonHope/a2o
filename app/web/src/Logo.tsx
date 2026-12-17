@@ -1,11 +1,11 @@
-/** An A whose crossbar is an O. The tab icon in index.html is the same drawing. */
+/** A hex nut, for the spare parts, with an A and an O in it. The tab icon in index.html is the same drawing. */
 export function Logo() {
   return (
     <>
-      <svg className="logo" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" />
-        <path d="M7.5 25 16 7l8.5 18" />
-        <circle cx="16" cy="20.5" r="3" />
+      <svg className="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <path className="nut" d="M24 5 40 14.2v19.6L24 43 8 33.8V14.2z" />
+        <path className="a" d="M15 33 24 14l9 19" />
+        <circle cx="24" cy="30" r="2.9" />
       </svg>
       A2O
     </>

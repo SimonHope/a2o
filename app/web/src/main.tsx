@@ -43,10 +43,10 @@ function App() {
   const canBill = user.can_edit.includes("billing");
   const masterLink = (kind: keyof typeof MASTERS) => [`/${kind}`, MASTERS[kind].title, masters.includes(kind)] as const;
   const menu = [
-    ["ขาย", "gold", "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6", [["/sales", "บิลขาย", true], ["/billing", "วางบิล", user.can_view.includes("billing")], masterLink("customers")]],
-    ["ซื้อ", "blue", "M3 4h2l2.5 11h10L20 7H6M9 19.5h.01M16 19.5h.01", [["/purchases", "บิลซื้อ", true], ["/orders", "ใบสั่งซื้อ", true], masterLink("suppliers")]],
-    ["คลังสินค้า", "violet", "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9", [masterLink("products"), masterLink("categories")]],
-    ["ภาพรวม", "rose", "M4 20h16M7 16v-5M12 16V5M17 16v-8", [["/reports", "รายงาน", reportsFor(user).length > 0], ["/users", "ผู้ใช้", user.can_view.includes("users")]]],
+    ["ขาย", "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6", [["/sales", "บิลขาย", true], ["/billing", "วางบิล", user.can_view.includes("billing")], masterLink("customers")]],
+    ["ซื้อ", "M3 4h2l2.5 11h10L20 7H6M9 19.5h.01M16 19.5h.01", [["/purchases", "บิลซื้อ", true], ["/orders", "ใบสั่งซื้อ", true], masterLink("suppliers")]],
+    ["คลังสินค้า", "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9", [masterLink("products"), masterLink("categories")]],
+    ["ภาพรวม", "M4 20h16M7 16v-5M12 16V5M17 16v-8", [["/reports", "รายงาน", reportsFor(user).length > 0], ["/users", "ผู้ใช้", user.can_view.includes("users")]]],
   ] as const;
   return (
     <>
@@ -58,10 +58,10 @@ function App() {
         </button>
         <div id="menu" className={menuOpen ? "open" : undefined}>
           <nav aria-label="เมนูหลัก" onClick={() => setMenuOpen(false)}>
-            {menu.map(([group, colour, icon, links]) => {
+            {menu.map(([group, icon, links]) => {
               const shown = links.filter(([, , visible]) => visible);
               return shown.length > 0 && (
-                <section key={group} aria-label={group} className={colour}>
+                <section key={group} aria-label={group}>
                   <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{group}</h2>
                   {shown.map(([to, title]) => <NavLink key={to} to={to} className="item">{title}</NavLink>)}
                 </section>

@@ -8,7 +8,7 @@
       // Before the first paint, so a dark screen never flashes white. Follows the computer until someone chooses.
       document.documentElement.dataset.theme = localStorage.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
     </script>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23123a35' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><rect width='32' height='32' rx='8' fill='%238bd8cd' stroke='none'/><path d='M7.5 25 16 7l8.5 18'/><circle cx='16' cy='20.5' r='3'/></svg>" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='4 3 40 42' fill='none' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path fill='%230f675f' stroke='%230f675f' d='M24 5 40 14.2v19.6L24 43 8 33.8V14.2z'/><path stroke='%23fff' d='M15 33 24 14l9 19'/><circle fill='%238fd3bf' cx='24' cy='30' r='2.9'/></svg>" />
   </head>
   <body>
     <div id="root"></div>

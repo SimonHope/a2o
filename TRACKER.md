@@ -211,8 +211,8 @@ purchasing waits for the biggest open decision):
     straight to a page number. The buttons are above and below the table. A stock card now shows all moves, not just 100.
   - Filters: VAT or not and status on bills and billing notes, dates on billing notes and orders, order status, product
     category, VAT or not on customers and suppliers. Not done: a stock filter on the product list (the stock report has it).
-  - The app is called **A2O**, with a logo on the menu, the sign-in page and the browser tab. The menu is dark green and
-    each group has its own colour.
+  - The app is called **A2O**, with a logo on the menu, the sign-in page and the browser tab. The logo is a hex nut
+    with an A and an O in it. The menu is light green; a colour per group was tried and taken out again.
 
 ## Remaining tasks
 
