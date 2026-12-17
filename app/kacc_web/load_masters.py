@@ -21,6 +21,10 @@ from .db import migrate
 # The two catch-all codes are lump sums and free text, not products (BUSINESS_RULES.md W5).
 CATCH_ALL = ("12099999", "03050001")
 
+# KAcc writes the billing round on every bill, e.g. "ตัด25" or "สิ้นเดือน" (the end of the month).
+CUTOFF_DAY = """CASE WHEN round_text = 'สิ้นเดือน' THEN 0
+                     WHEN round_text ~ '^ตัด *([0-2]?[0-9]|3[01])$' THEN substring(round_text FROM '[0-9]+')::int END"""
+
 PARTY = {
     "code": "trim(acctno)",
     "name": "coalesce(nullif(trim(acctname), ''), trim(acctno))",
@@ -33,14 +37,13 @@ PARTY = {
     "contact": "coalesce(trim(contact), '')",
     "email": "coalesce(trim(email), '')",
     "term_days": "coalesce(term, 0)",
-    "cutoff_day": """CASE WHEN re = 'สิ้นเดือน' THEN 0
-                          WHEN re ~ '^ตัด *([0-2]?[0-9]|3[01])$' THEN substring(re FROM '[0-9]+')::int END""",
+    "cutoff_day": CUTOFF_DAY,
     "remarks": "coalesce(trim(remarks), '')",
     "active": "coalesce(canceled, 'N') <> 'Y'",
 }
-# The billing round is only written on the bills ("ตัด25", "สิ้นเดือน"), so take each party's latest.
-WITH_ROUND = """(SELECT a.*, r.re FROM kacc9.{parties} a LEFT JOIN (
-    SELECT DISTINCT ON (acctno) acctno, trim(re) AS re FROM kacc9.{bills}
+# It isn't in the customer file, so take each party's latest.
+WITH_ROUND = """(SELECT a.*, r.round_text FROM kacc9.{parties} a LEFT JOIN (
+    SELECT DISTINCT ON (acctno) acctno, trim(re) AS round_text FROM kacc9.{bills}
     WHERE trim(re) <> '' ORDER BY acctno, billdate DESC, id DESC) r USING (acctno)) c"""
 
 # table: (where the rows come from, {column: how to get it})

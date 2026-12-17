@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from collections import defaultdict
+from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import Result, backup_date, close, connect, print_results  # noqa: E402
@@ -79,6 +81,8 @@ def results(con, s=SIDE) -> list[Result]:
     gap_ok = sum(1 for r in inv if r[4] and r[5] and r[5] >= r[3])
     gap_n = sum(1 for r in inv if r[4] and r[5])
     out.append(Result(a, "billing note dated on/after the invoice", gap_ok, gap_n))
+    if s is SIDE:
+        out += round_tests(con)
 
     # --- receipts
     by_rc = defaultdict(list)
@@ -110,6 +114,45 @@ def results(con, s=SIDE) -> list[Result]:
     out.append(Result(a, "receipt: PAYAMT = CASHAMT + CHKAMT = NETAMT", ok_pay, n))
     out.append(Result(a, "receipt: invoices' receipt date = the receipt's date", ok_date, linked))
     return out
+
+
+def billing_round(bill: date, re_text: str) -> int:
+    """Month number of the billing round: the bill's month, or the next one from the cut-off day in RE."""
+    m = re.fullmatch(r"ตัด\s*(\d+)", re_text)
+    cutoff = int(m[1]) if m else 0
+    return bill.year * 12 + bill.month - 1 + (bool(cutoff) and bill.day >= cutoff)
+
+
+def round_tests(con) -> list[Result]:
+    """Which bills go on a note, for the rounds since 2023 that were over a month before the backup."""
+    rounds, on_note = defaultdict(list), defaultdict(set)
+    for acct, mode, day, re_text, note in con.execute(
+        """SELECT ACCTNO, JOURMODE, BILLDATE, trim(coalesce(RE,'')), trim(coalesce(NOTENO,'')) FROM SIMAS
+           WHERE BILLDATE >= '2022-12-01' AND coalesce(CANCELED,'N') <> 'Y' AND coalesce(CASHED,'N') <> 'Y'"""
+    ):
+        key = acct, mode == "2", billing_round(date.fromisoformat(day), re_text)
+        rounds[key].append(note)
+        on_note[note].add(key)
+    noted = defaultdict(list)
+    for acct, mode, day in con.execute("SELECT ACCTNO, JOURMODE, NOTEDATE FROM RVMAS WHERE JOURTYPE = 'NR' AND coalesce(CANCELED,'N') <> 'Y'"):
+        noted[acct, mode == "2"].append(date.fromisoformat(day))
+    end = backup_date(con)
+    n = whole = customers = predicted = 0
+    for (acct, non_vat, month), notes in rounds.items():
+        if not 2023 * 12 <= month < end.year * 12 + end.month - 2:
+            continue
+        billed = any(notes)
+        if billed:
+            n += 1
+            whole += len(set(notes)) == 1 and len(on_note[notes[0]]) == 1
+        if non_vat:
+            start = date(month // 12, month % 12 + 1, 1)
+            customers += 1
+            predicted += billed == any(0 < (start - d).days <= 365 for d in noted[acct, non_vat])
+    return [
+        Result("AR", "billing note = all credit bills of one customer, book and billing round (cut-off day in RE), rounds since 2023", whole, n),
+        Result("AR", "a non-VAT customer gets a note for a round if they had one in the year before, rounds since 2023", predicted, customers),
+    ]
 
 
 def coverage(con, s=SIDE):

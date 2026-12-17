@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status:** Phase 0 (data import) and Phases A to D (`app/`: sign-in, search of old
+> **Status:** Phase 0 (data import) and Phases A to D and billing notes (`app/`: sign-in, search of old
 > bills, editable products, customers and suppliers, sales bills with returns and printing, purchase bills, orders and stock, roles and a change
 > history, on FastAPI + PostgreSQL + React, in Docker) are built. Exports, HTTPS and
 > scheduled backups are still **proposed** ([TRACKER.md](TRACKER.md#open-decisions)).

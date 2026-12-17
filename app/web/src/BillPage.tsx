@@ -1,10 +1,11 @@
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, type Bill, type BillData, type Kind, type Line, type Made, useApi, useSubmit } from "./api";
 import { PARTY, Tags } from "./BillSearch";
+import { noteUrl } from "./Billing";
 import { discounts, num, thaiDate, thaiTime } from "./format";
 import { Paper } from "./Paper";
 
-export function BillPage({ kind, canEdit }: { kind: Kind; canEdit?: boolean }) {
+export function BillPage({ kind, canEdit, canSeeNotes }: { kind: Kind; canEdit?: boolean; canSeeNotes?: boolean }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const id = params.get("id");
@@ -40,6 +41,9 @@ export function BillPage({ kind, canEdit }: { kind: Kind; canEdit?: boolean }) {
           <Lines lines={data.lines} />
           {data.purchase && data.purchase.orders.length > 0 && (
             <p className="card">รับของตามใบสั่งซื้อ {data.purchase.orders.map((o) => <Link key={o.id} className="tag" to={`/orders/${o.id}`}>{o.number}</Link>)}</p>
+          )}
+          {data.notes && data.notes.length > 0 && (
+            <p className="card">อยู่ในใบวางบิล {data.notes.map((n) => canSeeNotes ? <Link key={n.number} className="tag" to={noteUrl(n)}>{n.number}</Link> : <span key={n.number} className="tag">{n.number}</span>)}</p>
           )}
           {made && <Issued kind={kind} made={made} canCancel={Boolean(canEdit)} onDone={reload} />}
           {data.sale && <Paper bill={data.bills[0]} lines={data.lines} sale={data.sale} />}

@@ -11,7 +11,9 @@ from fastapi.testclient import TestClient
 
 HEAD = """ID INTEGER, JOURMODE TEXT, JOURTYPE TEXT, BILLTYPE TEXT, BILLDATE TEXT, BILLNO TEXT, TAXIC TEXT, DEDUCT REAL,
     BEFORETAX REAL, VAT INTEGER, TAX REAL, AFTERTAX REAL, ACCTNO TEXT, ACCTNAME TEXT, ADDR1 TEXT, ADDR2 TEXT, PO TEXT,
-    SALE TEXT, TERM INTEGER, DUEDATE TEXT, REMARKS TEXT, CANCELED TEXT, CASHED TEXT, RE TEXT"""
+    SALE TEXT, TERM INTEGER, DUEDATE TEXT, REMARKS TEXT, CANCELED TEXT, CASHED TEXT, RE TEXT, NOTENO TEXT"""
+NOTE = """ID INTEGER, JOURMODE TEXT, JOURTYPE TEXT, NOTEDATE TEXT, NOTENO TEXT, ACCTNO TEXT, ACCTNAME TEXT, ADDR1 TEXT, ADDR2 TEXT,
+    BILLCNT INTEGER, BILLAMT REAL, CANCELED TEXT"""
 LINE = """ID INTEGER, JOURTYPE TEXT, BILLDATE TEXT, BILLNO TEXT, LINE INTEGER, BCODE TEXT, DETAIL TEXT, QTY REAL, UI TEXT,
     PRICE REAL, XPRICE REAL, DISCNT1 REAL, DISCNT2 REAL, DISCNT3 REAL, DISCNT4 REAL, DISCNT5 REAL, AMOUNT REAL,
     ACCTNO TEXT, CANCELED TEXT, MCODE TEXT, TAXIC TEXT, JOURMODE TEXT"""
@@ -31,8 +33,8 @@ def party(i, code, name, mode="2", term=None):
     return (i, mode, code, name, "99/9", None, "02-000", None, None, None, None, term, None, "N")
 
 
-def head(i, no, day, total, acct="C1", name="ร้านทดสอบ", mode="2", canceled="N", re=None):
-    return (i, mode, "SJ", "1", day, no, "N", 0.0, total, 0, 0.0, total, acct, name, None, None, None, "นก", 30, None, None, canceled, "N", re)
+def head(i, no, day, total, acct="C1", name="ร้านทดสอบ", mode="2", canceled="N", re=None, note=None):
+    return (i, mode, "SJ", "1", day, no, "N", 0.0, total, 0, 0.0, total, acct, name, None, None, None, "นก", 30, None, None, canceled, "N", re, note)
 
 
 def line(i, no, day, n, amount, acct="C1"):
@@ -45,7 +47,7 @@ def sqlite_file(tmp_path_factory):
     con = sqlite3.connect(path)
     for t, cols in {
         "SIMAS": HEAD, "PIMAS": HEAD, "SIDET": LINE, "PIDET": LINE,
-        "ICMAS": PRODUCT, "ICMAIN": "ID INTEGER, MAIN INTEGER, NAME TEXT", "ARMAS": PARTY, "APMAS": PARTY,
+        "ICMAS": PRODUCT, "ICMAIN": "ID INTEGER, MAIN INTEGER, NAME TEXT", "ARMAS": PARTY, "APMAS": PARTY, "RVMAS": NOTE,
         "USERS": "ID INTEGER, PASSWORDHASHHEXA TEXT",
     }.items():
         con.execute(f"CREATE TABLE {t} ({cols})")
@@ -56,13 +58,14 @@ def sqlite_file(tmp_path_factory):
     add("SIMAS", [
         # 0.1 + 0.2 is the kind of float noise KAcc has
         head(1, "BN1", "2025-01-10", 0.1 + 0.2), head(2, "BN2", "2025-01-11", 1234.5, "C2", "ลูกค้า 100%", canceled="Y"),
-        head(3, "BN3", "2025-01-12", 10.0), head(4, "BN3", "2025-01-13", 20.0, re="ตัด25"),
+        head(3, "BN3", "2025-01-12", 10.0, note="IV6801001"), head(4, "BN3", "2025-01-13", 20.0, re="ตัด25"),
         *[head(100 + i, f"X{i:03}", "2024-06-01", 1.0, "C9", "Many Co") for i in range(60)],
     ])
     add("SIDET", [line(1, "BN1", "2025-01-10", 1, 0.1), line(2, "BN1", "2025-01-10", 2, 0.2),
                   line(3, "BN3", "2025-01-12", 1, 10.0), line(4, "BN3", "2025-01-13", 1, 20.0)])
     add("PIMAS", [head(1, "7/1", "2025-02-01", 5.0, "S1"), head(2, "7/1", "2025-02-01", 9.0, "S2"), head(3, "8", "2026-09-01", 1.0, None)])
     add("PIDET", [line(1, "7/1", "2025-02-01", 1, 5.0, "S1"), line(2, "7/1", "2025-02-01", 1, 9.0, "S2"), line(3, "8", "2026-09-01", 1, 1.0, None)])
+    add("RVMAS", [(1, "2", "NR", "2025-01-28", "IV6801001", "C1", "ร้านทดสอบ", None, None, 1, 10.0, "N")])
     add("ICMAIN", [(1, 12, "อะไหล่")])
     add("ICMAS", [
         product(1, "P1", " ผ้าเบรก ", "04465-0D150", 1000.0, 12.3456), product(2, "P2", None, main=0),

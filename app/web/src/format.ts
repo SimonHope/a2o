@@ -33,3 +33,6 @@ export const discounts = (l: Line) => {
   const given = [l.discnt1, l.discnt2, l.discnt3, l.discnt4, l.discnt5].filter((d) => d && Number(d));
   return given.length ? given.join("+") + "%" : "";
 };
+
+const monthFormat = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", { month: "short", year: "numeric", timeZone: "UTC" });
+export const thaiMonth = (iso: string) => (iso ? monthFormat.format(new Date(iso)).replace("พ.ศ. ", "") : "");

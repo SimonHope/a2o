@@ -67,7 +67,7 @@ export type Sale = Made & {
   billing_month: number;
   company: { name: string; address: string; tax_id: string };
 };
-export type BillData = { bills: Bill[]; lines: Line[]; sale?: Sale; purchase?: Purchase };
+export type BillData = { bills: Bill[]; lines: Line[]; notes?: { id: number | null; number: string }[]; sale?: Sale; purchase?: Purchase };
 export type Line = {
   line: number;
   bcode: string | null;

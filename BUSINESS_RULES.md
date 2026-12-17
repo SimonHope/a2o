@@ -156,6 +156,8 @@ each section and with `run_all.py --all`.
 | W6 | billing note: all its invoices belong to the note's customer | 99.99% | 21,965 / 21,968 |
 | W6 | billing note: invoices' NOTEDATE = the note's date | 99.99% | 21,965 / 21,968 |
 | W6 | billing note dated on/after the invoice | 100.00% | 131,338 / 131,338 |
+| W6 | billing note = all credit bills of one customer, book and billing round (cut-off day in RE), rounds since 2023 | 99.60% | 10,759 / 10,802 |
+| W6 | a non-VAT customer gets a note for a round if they had one in the year before, rounds since 2023 | 95.68% | 10,894 / 11,386 |
 | W6 | receipt: BILLCNT = number of invoices with its VOUCNO | 99.70% | 327 / 328 |
 | W6 | receipt: BILLAMT = sum of those invoices' DUEAMT | 99.70% | 327 / 328 |
 | W6 | receipt: NETAMT = BILLAMT - DISCOUNT | 100.00% | 347 / 347 |
@@ -1050,7 +1052,16 @@ An invoice is either:
   - Invoices dated up to the 24th go on that month's note (49,753) or the next one.
   - Invoices dated on or after the 25th almost never go on the same month's note: 17 of about
     28,000.
-  - This is the same cut-off the due-date rule uses (W3).
+  - This is the same cut-off the due-date rule uses (W3), so it's per customer (`RE`).
+- **A note is one billing round** (found 2026-12-17): all credit bills of one customer, in one book (VAT or
+  non-VAT), from one round, returns included as negative amounts. 99.60% of rounds since 2023 that were billed
+  at all. The rest are a few notes over two rounds, rounds split over two notes, and 11 rounds with a bill left out.
+- **Numbers:** non-VAT notes are `IV` + Buddhist year + month of the **round** + 3 digits (`IV6808357` = round of
+  August 2568, also when dated in September). VAT notes are `00` + year of the **note's date** + 4 digits. The
+  month and year are typed into KAcc's settings by hand and were sometimes forgotten (`IV6710` also holds November's
+  notes, and on the print form the month is fixed text someone edits every month). The new system fills both in.
+- **Who gets no note:** 137 of 156 VAT customers and 48 of 650 non-VAT customers never got one since 2023. How
+  they are asked to pay isn't in KAcc ([QUESTIONS.md](QUESTIONS.md) 6).
 
 ### Nobody records customer payments in KAcc
 
@@ -1540,6 +1551,9 @@ instructions and the expected results per test are in [VM_TEST_PROTOCOL.md](VM_T
 | 9 (optional) | Print a tax invoice, a delivery note and a credit note to PDF, to compare layouts and the Thai-words wording. | F |
 
 ## Appendix B. Questions, by who to ask
+
+The list to work from, with what is still open and what the new system does until it's answered, is
+[QUESTIONS.md](QUESTIONS.md) (Thai). This appendix keeps the evidence behind each question.
 
 ### Owner
 

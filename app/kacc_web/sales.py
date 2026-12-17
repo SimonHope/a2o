@@ -115,6 +115,17 @@ def find_original(con, customer_code: str, number: str) -> dict[str, Any]:
     return row
 
 
+def notes_with(con, customer_code: str, number: str) -> list[dict[str, Any]]:
+    """The billing note a bill is on. KAcc's notes have no id."""
+    return con.execute(
+        """SELECT n.id, n.number FROM billing_notes n JOIN billing_note_lines l ON l.note_id = n.id
+           WHERE l.number = %(no)s AND n.customer_code = %(customer)s AND n.canceled_at IS NULL
+           UNION
+           SELECT NULL, trim(noteno) FROM kacc9.simas WHERE billno = %(no)s AND acctno = %(customer)s AND trim(noteno) <> ''""",
+        {"no": number, "customer": customer_code},
+    ).fetchall()
+
+
 def calculate(con, body: BillIn) -> dict[str, Any]:
     """Everything that follows from what was typed. Used for the totals on screen and for saving."""
     customer = con.execute("SELECT * FROM customers WHERE id = %s", (body.customer_id,)).fetchone()
@@ -411,10 +422,12 @@ def get_sale(sale_id: int) -> dict[str, Any]:
                FROM sales s JOIN users c ON c.id = created_by LEFT JOIN users x ON x.id = canceled_by WHERE s.id = %s""",
             (sale_id,),
         ).fetchone()
+        notes = notes_with(con, bill["acctno"], bill["billno"])
     month = sale["bill_date"].month
     return {
         "bills": [bill],
         "lines": lines,
+        "notes": notes,
         "sale": sale | {
             "words": baht_text(bill["aftertax"]), "trial": TRIAL,
             "billing_month": month % 12 + 1 if next_round(sale["bill_date"], sale["cutoff_day"]) else month,
@@ -438,5 +451,8 @@ def cancel_sale(sale_id: int, body: Reason, user: Editor) -> None:
         ).fetchone()
         if used:
             raise HTTPException(409, f"ยกเลิกไม่ได้ เพราะมีใบลดหนี้ {used['number']} อ้างถึงบิลนี้ ให้ยกเลิกใบลดหนี้ก่อน")
+        notes = notes_with(con, sale["customer_code"], sale["number"])
+        if notes:
+            raise HTTPException(409, f"ยกเลิกไม่ได้ เพราะบิลนี้อยู่ในใบวางบิล {notes[0]['number']} ให้ยกเลิกใบวางบิลก่อน")
         con.execute("UPDATE sales SET canceled_at = now(), canceled_by = %s, cancel_reason = %s WHERE id = %s", (user["id"], body.reason, sale_id))
         audit.record(con, user["id"], "sales", sale_id, "cancel", {"reason": [None, body.reason]})

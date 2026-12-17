@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import { Login, NewPassword } from "./Account";
 import { api, SIGNED_OUT, type User } from "./api";
+import { BillingList, BillingNote, BillingPick, BillingRun, BillingRunPage } from "./Billing";
 import { BillPage } from "./BillPage";
 import { BillSearch } from "./BillSearch";
 import { OrderList, OrderPage } from "./Orders";
@@ -35,11 +36,13 @@ function App() {
   const masters = (Object.keys(MASTERS) as (keyof typeof MASTERS)[]).filter((kind) => user.can_view.includes(kind));
   const canSell = user.can_edit.includes("sales");
   const canBuy = user.can_edit.includes("purchases");
+  const canBill = user.can_edit.includes("billing");
   return (
     <>
       <header>
         <nav aria-label="เมนูหลัก">
           <NavLink to="/sales">บิลขาย</NavLink>
+          {user.can_view.includes("billing") && <NavLink to="/billing">วางบิล</NavLink>}
           <NavLink to="/purchases">บิลซื้อ</NavLink>
           <NavLink to="/orders">ใบสั่งซื้อ</NavLink>
           {masters.map((kind) => <NavLink key={kind} to={`/${kind}`}>{MASTERS[kind].title}</NavLink>)}
@@ -51,8 +54,18 @@ function App() {
       <main className="page">
         <Routes>
           <Route path="/sales" element={<BillSearch key="sales" kind="sales" canEdit={canSell} />} />
-          <Route path="/sales/bill" element={<BillPage kind="sales" canEdit={canSell} />} />
+          <Route path="/sales/bill" element={<BillPage kind="sales" canEdit={canSell} canSeeNotes={user.can_view.includes("billing")} />} />
           {canSell && <Route path="/sales/new" element={<SaleForm trial={user.trial} key={location.search} />} />}
+          {canBill && <Route path="/billing/new" element={<BillingRun trial={user.trial} />} />}
+          {canBill && <Route path="/billing/pick" element={<BillingPick key={location.search} />} />}
+          {user.can_view.includes("billing") && (
+            <Route path="/billing">
+              <Route index element={<BillingList canEdit={canBill} />} />
+              <Route path="run/:run" element={<BillingRunPage />} />
+              <Route path="kacc" element={<BillingNote canEdit={false} />} />
+              <Route path=":id" element={<BillingNote canEdit={canBill} />} />
+            </Route>
+          )}
           <Route path="/purchases" element={<BillSearch key="purchases" kind="purchases" canEdit={canBuy} />} />
           <Route path="/purchases/bill" element={<BillPage kind="purchases" canEdit={canBuy} />} />
           {canBuy && <Route path="/purchases/new" element={<PurchaseForm trial={user.trial} key={location.search} />} />}

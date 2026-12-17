@@ -16,8 +16,8 @@ from pathlib import Path
 
 import psycopg
 
-TABLES = ("SIMAS", "SIDET", "PIMAS", "PIDET", "ICMAS", "ICMAIN", "ARMAS", "APMAS")
-INDEXES = ("simas (billno)", "simas (billdate)", "simas (acctno)", "sidet (billno)", "sidet (bcode)", "pimas (billno)", "pimas (billdate)", "pimas (acctno)",
+TABLES = ("SIMAS", "SIDET", "PIMAS", "PIDET", "ICMAS", "ICMAIN", "ARMAS", "APMAS", "RVMAS")
+INDEXES = ("simas (billno)", "simas (billdate)", "simas (acctno)", "simas (noteno)", "rvmas (noteno)", "sidet (billno)", "sidet (bcode)", "pimas (billno)", "pimas (billdate)", "pimas (acctno)",
            "pidet (billno)", "pidet (bcode)")
 
 

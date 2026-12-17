@@ -12,7 +12,7 @@ _Last updated: 2026-12-17_
 |---|---|---|---|---|
 | 0 | Data import and checks | ✅ Done (2026-12-02) | 1–2 wk | Importer in `importer/` |
 | 1 | Work out KAcc's business rules | 🔄 Data analysis done (W1–W12, 2026-12-02); VM tests and staff questions pending | ongoing, per module | See BUSINESS_RULES.md appendices A and B. Needs a Windows VM with KAcc. |
-| 2 | Build modules (order below) | 🔄 Phases A, B and D built, C built except print calibration (2026-12-17) | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
+| 2 | Build modules (order below) | 🔄 Phases A, B and D built, C except print calibration, E's billing notes (2026-12-17) | 3–4 mo for a first useful version, 6–12 mo for everything | One developer working with AI |
 | 3 | Run both systems side by side, then switch | ⬜ Not started | 1–2 month-ends | Compare totals at each month-end |
 
 **Phase 2 build order and estimates** (reordered 2026-12-17: sales before purchasing, because
@@ -21,7 +21,7 @@ purchasing waits for the biggest open decision):
 - **B.** ✅ Master data: products, customers, suppliers, categories; user roles and change history
 - **C.** 🔄 Sales documents, numbering, proposed prices, returns and their three main print forms. Left: fit the print positions to the real paper
 - **D.** ✅ Purchasing, purchase orders, stock and last purchase cost. The costing method waits for the accountant
-- **E.** Billing notes, customer and supplier payments (a new process; KAcc never recorded them),
+- **E.** 🔄 Billing notes ✅. Waiting for answers ([QUESTIONS.md](QUESTIONS.md) 1, 2 and 4): customer and supplier payments (a new process; KAcc never recorded them),
   withholding tax (4–6 wk)
 - **F.** Reports, Thai tax reports and the remaining print forms, only the 20–40 actually used (3–5 wk).
   Shortlist below, rebuild spec for those 30 (about 16 layouts): [FORMS.md](FORMS.md)
@@ -174,6 +174,19 @@ purchasing waits for the biggest open decision):
   - **Left out on purpose:** average or FIFO cost (open decision), printing orders and purchase returns (Phase F),
     KAcc's 70 old orders, the shortage list (`ICLOW`), withholding tax (Phase E).
 
+- 2026-12-17: **Phase E, customer billing notes built.** Payments and withholding tax wait for answers.
+  - **One click bills a whole round:** it lists every customer with credit bills in the round, ticks the ones who had
+    a note in the last 12 months, and makes and prints all notes together (about 350 a month). Others are listed
+    apart and unticked. Bills can also be picked one by one, e.g. to take along one left out earlier.
+  - **Checked on KAcc's own notes** (rounds February 2023 to August 2025, run through the app's query): 10,829 of the
+    10,855 rounds that were billed come out as the same single note, 10,808 of them with KAcc's count and total
+    to the satang. The other 21 have more bills than the round, because staff put two rounds on one note.
+  - KAcc's unbilled bills are included, so the first round after the switch-over is complete.
+  - A bill on a note can't be canceled until the note is. Canceling a note frees its bills.
+  - Printed on plain A4 like KAcc's form, with the heading on every page; needs no calibration.
+  - As in KAcc, the stock role and the sales counter don't have this menu.
+  - The open questions are now in one file, [QUESTIONS.md](QUESTIONS.md).
+
 ## Remaining tasks
 
 ### Phase 0 follow-ups
@@ -189,7 +202,7 @@ purchasing waits for the biggest open decision):
       server queries only need to confirm nothing was added since
 - [x] Use the shared folder's file dates to shortlist the print forms still in use (`forms_inventory.py`)
 - [ ] Confirm the print-form shortlist with staff
-- [x] Load into PostgreSQL with exact decimals (`kacc_web/load_history.py`). Receipts, vouchers and orders follow with the phases that need them
+- [x] Load into PostgreSQL with exact decimals (`kacc_web/load_history.py`). Billing notes came with Phase E; vouchers and orders follow with the phases that need them
 - [ ] Import the other tables: `ASCO/Config`, `Database/*.SDF` templates (if needed)
 - [x] `PAYSTAT` meaning worked out: `=` not billed, `%` on a billing note, `$` paid (W6)
 - [ ] Find out what `=DONE=` in `SIMAS.ADDR2` means (ask staff)
@@ -199,7 +212,7 @@ purchasing waits for the biggest open decision):
 ### Phase 1: business rules
 - [x] Data analysis W1–W12: usage and scope, numbering, arithmetic and VAT, prices, stock, cost,
       catch-all codes, customers, suppliers, cheques, orders, periods, users (`BUSINESS_RULES.md`)
-- [ ] Ask staff, owner and accountant the questions in `BUSINESS_RULES.md` appendix B (30 questions)
+- [ ] Ask staff, owner and accountant the questions in [QUESTIONS.md](QUESTIONS.md)
 - [ ] Set up an isolated Windows VM with KAcc and a **copy** of the data, never the live server
       (`VM_TEST_PROTOCOL.md` section 1; check the license first)
 - [x] "Snapshot and diff" tool: KAcc backup before and after one action, then
@@ -215,6 +228,8 @@ purchasing waits for the biggest open decision):
 - [x] Products, customers, suppliers, categories, roles and change history (Phase B)
 - [x] Sales bills, numbering, proposed prices, returns and cancellation (Phase C)
 - [x] Purchase bills and returns, purchase orders with delivery matching, stock and stock counts (Phase D)
+- [x] Customer billing notes: whole round at once, pick by bill, cancel, print on A4 (Phase E)
+- [ ] Customer payments, supplier payments and withholding tax (Phase E), after QUESTIONS.md 1, 2 and 4
 - [ ] **Fit the printed forms to the real paper.** FORMS.md has every item's position but not the band heights or
       font sizes, so `FORMS` in `app/web/src/Paper.tsx` holds estimates. Needs the `.rtm` files from
       `KAcc9/ASCO/Forms`, or a blank form of each kind and a test print on the dot-matrix printer
@@ -222,9 +237,9 @@ purchasing waits for the biggest open decision):
       and which month the delivery note's "บัญชีเดือน" shows (built as the billing round's month)
 - [ ] Ask the accountant to check the credit note. It prints the original value, the correct value, the
       difference and the reason, which KAcc's form didn't
-- [ ] Fill in `COMPANY_NAME`, `COMPANY_ADDRESS` and `COMPANY_TAX_ID` in `app/.env` (printed on credit notes)
-- [ ] Switch-over: load a last backup, run `load_masters`, delete everything entered in the trial (`sales`, `purchases`,
-      `purchase_orders`, `stock_counts` and their lines) so numbers and stock continue from KAcc's, enter the orders
+- [ ] Fill in `COMPANY_NAME`, `COMPANY_ADDRESS` and `COMPANY_TAX_ID` in `app/.env` (printed on credit notes and billing notes)
+- [ ] Switch-over: load a last backup, run `load_masters`, delete everything entered in the trial (`billing_notes`, `sales`,
+      `purchases`, `purchase_orders`, `stock_counts` and their lines) so numbers and stock continue from KAcc's, enter the orders
       that are still open, then set `TRIAL` to `False`
 - [ ] Check that the CI workflow (`.github/workflows/app.yml`) passes after the first push
 - [ ] Before real use: HTTPS on the office server (the sign-in cookie requires it), scheduled `pg_dump`
@@ -322,7 +337,7 @@ by the new system's own settings and backup). Mark ✂️ only after staff confi
 ### 1. Sales (ขาย)
 | Code | Module | Scope (W1) | Status |
 |---|---|---|---|
-| KACC-101 | Sales tax invoices (สมุดบันทึกใบกำกับภาษีขาย) | Build | 🔍 |
+| KACC-101 | Sales tax invoices (สมุดบันทึกใบกำกับภาษีขาย) | Build | 🛠 |
 | KACC-102 | Quotations (ใบเสนอราคา) | Ask staff | ⬜ |
 | KACC-103 | Sales orders (ใบสั่งขาย) | Leave out | ⬜ |
 | KACC-104 | Daily sales report | Build | ⬜ |
@@ -342,9 +357,9 @@ by the new system's own settings and backup). Mark ✂️ only after staff confi
 ### 2. Purchasing (ซื้อ)
 | Code | Module | Scope (W1) | Status |
 |---|---|---|---|
-| KACC-201 | Purchase tax invoices (ใบกำกับภาษีซื้อ) | Build | 🔍 |
+| KACC-201 | Purchase tax invoices (ใบกำกับภาษีซื้อ) | Build | 🛠 |
 | KACC-202 | Purchase quotations / requests (ใบเสนอซื้อ) | Ask staff | ⬜ |
-| KACC-203 | Purchase orders (ใบสั่งซื้อ) | Build | 🔍 |
+| KACC-203 | Purchase orders (ใบสั่งซื้อ) | Build | 🛠 |
 | KACC-204 | Daily purchases report | Build | ⬜ |
 | KACC-205 | Monthly purchases report | Build | ⬜ |
 | KACC-206 | Purchases by supplier | Build | ⬜ |
@@ -357,8 +372,8 @@ by the new system's own settings and backup). Mark ✂️ only after staff confi
 ### 3. Inventory (สินค้า)
 | Code | Module | Scope (W1) | Status |
 |---|---|---|---|
-| KACC-301 | Product categories | Build | ⬜ |
-| KACC-302 | Product master file | Build | 🔍 |
+| KACC-301 | Product categories | Build | 🛠 |
+| KACC-302 | Product master file | Build | 🛠 |
 | KACC-303 | Print product list | Build | ⬜ |
 | KACC-304 | Print price labels | Build | 🔍 |
 | KACC-305 | Stock issue slips (ใบเบิกสินค้า) | Leave out | ⬜ |
@@ -366,14 +381,14 @@ by the new system's own settings and backup). Mark ✂️ only after staff confi
 | KACC-307 | Stock on hand report | Build | ⬜ |
 | KACC-308 | Products and raw materials report | Build | ⬜ |
 | KACC-309 | Reorder point report | Build | 🔍 |
-| KACC-310 | Stock count | Ask staff | ⬜ |
-| KACC-311 | Stock quantity adjustment | Ask staff | ⬜ |
+| KACC-310 | Stock count | Ask staff | 🛠 |
+| KACC-311 | Stock quantity adjustment | Ask staff | 🛠 |
 
 ### 4. Receivables (ลูกหนี้)
 | Code | Module | Scope (W1) | Status |
 |---|---|---|---|
-| KACC-401 | Customer master file | Build | 🔍 |
-| KACC-402 | Customer billing notes (ใบวางบิล) | Build | 🔍 |
+| KACC-401 | Customer master file | Build | 🛠 |
+| KACC-402 | Customer billing notes (ใบวางบิล) | Build | 🛠 |
 | KACC-403 | Receipt vouchers (ใบสำคัญรับ) | Ask staff | ⬜ |
 | KACC-404 | Daily receipts report | Ask staff | ⬜ |
 | KACC-405 | Monthly receipts report | Ask staff | ⬜ |
@@ -384,7 +399,7 @@ by the new system's own settings and backup). Mark ✂️ only after staff confi
 ### 5. Payables (เจ้าหนี้)
 | Code | Module | Scope (W1) | Status |
 |---|---|---|---|
-| KACC-501 | Supplier master file | Build | 🔍 |
+| KACC-501 | Supplier master file | Build | 🛠 |
 | KACC-502 | Supplier billing notes | Ask staff | ⬜ |
 | KACC-503 | Payment vouchers (ใบสำคัญจ่าย) | Build | 🔍 |
 | KACC-504 | Daily payments report | Build | ⬜ |
@@ -431,7 +446,7 @@ by the new system's own settings and backup). Mark ✂️ only after staff confi
 | KACC-803 | Clock out | Ask staff | ⬜ |
 | KACC-804 | Time clock report | Ask staff | ⬜ |
 | KACC-805 | Employee list | Build | ⬜ |
-| KACC-806 | User permissions | Build | ⬜ |
+| KACC-806 | User permissions | Build | 🛠 |
 | KACC-807 | Business information | System (replaced) | ⬜ |
 | KACC-808 | Month-end closing | Leave out | ⬜ |
 
@@ -452,4 +467,4 @@ by the new system's own settings and backup). Mark ✂️ only after staff confi
 | KACC-A04 | Repair results summary | Leave out | ⬜ |
 | KACC-A05 | Completed repairs summary | Leave out | ⬜ |
 
-**Total: 93 modules.** Proposed scope: Build 38 · Ask staff 20 · Leave out 30 · System 5. Rules worked out (🔍): 10. Done: 0.
+**Total: 93 modules.** Proposed scope: Build 38 · Ask staff 20 · Leave out 30 · System 5. Rules worked out (🔍): 3. Built, in trial (🛠): 11. Done: 0.

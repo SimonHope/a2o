@@ -6,9 +6,10 @@ Windows made by Kane Software Co., Ltd. It's being built for **บจก.แอ�
 features, then retire it.
 
 - Progress, remaining tasks and open decisions: [TRACKER.md](TRACKER.md)
-- **KAcc's rules and how ASCO uses it** (112 rules with match rates, scope, VM tests, questions,
+- **KAcc's rules and how ASCO uses it** (116 rules with match rates, scope, VM tests, questions,
   data issues, decisions): [BUSINESS_RULES.md](BUSINESS_RULES.md). This is the specification. Read its
   "Key findings" first.
+- Open questions, by who to ask, and what the app does until they are answered (Thai): [QUESTIONS.md](QUESTIONS.md)
 - Stack, tools, workflow, and the KAcc comparison: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Importer usage, backup file format, main tables, data quirks: [README.md](README.md)
 - Print-form rebuild spec (30 forms in use: layout, fields, scripts): [FORMS.md](FORMS.md)
@@ -42,6 +43,7 @@ kaccount/
     │   ├── kacc_web/         main.py (API), auth.py, roles.py, masters.py (products, customers, suppliers), users.py,
     │   │                     sales.py + bill_math.py (sales bills, numbering, totals),
     │   │                     purchases.py, orders.py, stock.py (stock is added up in SQL: migrations/004),
+    │   │                     billing.py (billing notes to customers),
     │   │                     audit.py, load_history.py (SQLite → PostgreSQL), load_masters.py, migrations/*.sql
     │   ├── tests/            pytest on made-up bills, in a separate database
     │   └── web/              React pages (Vite)
