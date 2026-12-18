@@ -170,7 +170,15 @@ header .brand { padding: 0 0.5rem; }
 .password { font: 600 1.25rem ui-monospace, monospace; user-select: all; }
 
 .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
-.scroll[aria-busy="true"] { opacity: 0.6; }
+.scroll[aria-busy="true"] { opacity: 0.6; transition: opacity 0.15s 0.2s; }  /* dims only when a load is slow, so quick ones don't flicker */
+/* Loading text waits 0.2 s: most loads are done by then, and the page would flash. */
+.wait { animation: wait 0s 0.2s backwards; }
+@keyframes wait { from { visibility: hidden; } }
+/* What just loaded comes in softly, not in one jump. */
+@media (prefers-reduced-motion: no-preference) {
+  .scroll, .bill, .card { animation: fade-in 0.15s ease-out; }
+}
+@keyframes fade-in { from { opacity: 0; } }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 0.65rem 0.75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
 th { font-size: 0.9rem; font-weight: 400; color: var(--muted); white-space: nowrap; }

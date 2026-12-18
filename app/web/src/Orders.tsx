@@ -21,7 +21,7 @@ const StatusTag = ({ status }: { status: Status }) => <span className={`tag ${ST
 export function OrderList({ canEdit }: { canEdit: boolean }) {
   const [params] = useSearchParams();
   const paging = usePaging();
-  const { data, error, loading } = useApi<{ total: number; rows: Row[] }>(`/api/orders?${params}&size=${paging.size}`);
+  const { data, error, loading } = useApi<{ total: number; rows: Row[] }>(`/api/orders?${params}&size=${paging.size}`, { remember: true });
   return (
     <>
       <div className="title">
@@ -32,7 +32,7 @@ export function OrderList({ canEdit }: { canEdit: boolean }) {
         <DateRange />
         <Filter name="status" label="สถานะ" options={[["open", "ยังรับไม่ครบ (ทั้งสองแบบ)"], ...Object.entries(STATUS).map(([key, [text]]) => [key, text] as const)]} />
       </Search>
-      <p role="status" className="summary">{loading ? "กำลังค้นหา…" : data && `พบ ${data.total.toLocaleString("th-TH")} ใบ`}</p>
+      <p role="status" className="summary">{loading ? <span className="wait">กำลังค้นหา…</span> : data && `พบ ${data.total.toLocaleString("th-TH")} ใบ`}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {data?.total === 0 && !loading && <p className="empty">ไม่มีใบสั่งซื้อ{params.size > 0 && "ที่ตรงกับการค้นหา"} ใบสั่งซื้อเก่าใน KAcc ไม่ได้แสดงที่นี่</p>}
       {data && <Pager total={data.total} {...paging} top />}
@@ -76,7 +76,7 @@ export function OrderPage({ canEdit }: { canEdit: boolean }) {
         <button type="button" className="quiet" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/orders"))}>กลับ</button>
         {canEdit && o && <Link className="button quiet" to={`/orders/new?id=${o.id}`}>ทำใบใหม่จากใบนี้</Link>}
       </div>
-      {loading && <p role="status">กำลังโหลด…</p>}
+      {loading && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {error && <p className="error" role="alert">{error}</p>}
       {data && o && (
         <>

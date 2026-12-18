@@ -29,7 +29,7 @@ export function BillPage({ kind, canEdit, canSeeNotes }: { kind: Kind; canEdit?:
           <Link className="button quiet" to={`/${kind}/new?${from}&return=1`}>{kind === "sales" ? "ลดหนี้ / รับคืน" : "ลดหนี้ / ส่งคืน"}</Link>
         )}
       </div>
-      {loading && <p role="status">กำลังโหลด…</p>}
+      {loading && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {error && <p className="error" role="alert">{error}</p>}
       {data && (
         <>

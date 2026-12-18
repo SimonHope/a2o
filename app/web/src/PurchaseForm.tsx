@@ -37,7 +37,7 @@ export function PurchaseForm({ trial, isOrder = false }: { trial: boolean; isOrd
       <h1>{isOrder ? "ทำใบสั่งซื้อ" : isReturn ? "ลดหนี้ / ส่งคืนผู้ขาย" : "ลงบิลซื้อ"}</h1>
       {trial && <p className="notice">ช่วงทดลอง: {isOrder ? "ใบสั่งซื้อนี้ยังไม่ใช่ของจริง" : "บิลจริงยังต้องลงใน KAcc สิ่งที่ลงที่นี่จะถูกลบก่อนเริ่มใช้งานจริง"}</p>}
       {(error || problem) && <p className="error" role="alert">{error || problem}</p>}
-      {copy && !draft && !error && <p role="status">กำลังโหลด…</p>}
+      {copy && !draft && !error && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {!copy && !defaults && (
         <div className="card">
           <Picker<{ id: number; code: string; name: string }>

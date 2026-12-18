@@ -221,6 +221,10 @@ purchasing waits for the biggest open decision):
 - 2026-12-18: Landing page (`site/index.html`) and a read-only demo of the app on made-up data, for GitHub Pages
   (`.github/workflows/pages.yml`). `VITE_DEMO=1` builds in `app/web/src/demo.ts`, which answers `/api` in the browser;
   the normal build leaves it out. Names no customer and no KAcc on the landing page. Not deployed yet: needs Pages turned on.
+- 2026-12-18: Lists opened from the menu (bills, billing notes, orders, masters, reports, a customer's products) show their
+  last answer at once and reload behind it, so switching pages no longer blanks the screen. Forms never start from it (a
+  stale order draft would get the quantities still to receive wrong). Emptied at sign-in, sign-out and an expired session.
+  "Loading…" and the dimmed table wait 0.2 s, so quick loads don't flash; what loads fades in over 0.15 s (not with reduced motion).
 
 ## Remaining tasks
 

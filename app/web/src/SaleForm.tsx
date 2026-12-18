@@ -30,7 +30,7 @@ export function SaleForm({ trial }: { trial: boolean }) {
       <h1>{isReturn ? "ลดหนี้ / รับคืนสินค้า" : "เปิดบิลขาย"}</h1>
       {trial && <p className="notice">ช่วงทดลอง: ห้ามส่งบิลนี้ให้ลูกค้า บิลจริงยังต้องออกใน KAcc และเลขที่บิลที่ได้ที่นี่จะซ้ำกับ KAcc</p>}
       {(error || problem) && <p className="error" role="alert">{error || problem}</p>}
-      {source && !draft && !error && <p role="status">กำลังโหลด…</p>}
+      {source && !draft && !error && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {!source && !defaults && (
         <div className="card">
           <Picker<{ id: number; code: string; name: string; phone: string }>

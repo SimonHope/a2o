@@ -242,7 +242,6 @@ const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input), location.origin);
   if (!url.pathname.startsWith("/api/")) return realFetch(input, init);
-  await new Promise((done) => setTimeout(done, 150)); // so the loading states show, as they would with a server
   const path = url.pathname.slice("/api/".length);
   if (init?.method && init.method !== "GET") {
     if (path === "login") return json(200, USER);

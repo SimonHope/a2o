@@ -30,7 +30,7 @@ const sum = (rows: { total: string }[]) => {
 export function BillingList({ canEdit }: { canEdit: boolean }) {
   const [params] = useSearchParams();
   const paging = usePaging();
-  const { data, error, loading } = useApi<{ total: number; rows: Row[] }>(`/api/billing?${params}&size=${paging.size}`);
+  const { data, error, loading } = useApi<{ total: number; rows: Row[] }>(`/api/billing?${params}&size=${paging.size}`, { remember: true });
   return (
     <>
       <div className="title">
@@ -42,7 +42,7 @@ export function BillingList({ canEdit }: { canEdit: boolean }) {
         <Filter name="book" label="ประเภท" options={BOOKS} />
         <Filter name="status" label="สถานะ" options={[["normal", "ใบปกติ"], ["canceled", "ยกเลิก"]]} />
       </Search>
-      <p role="status" className="summary">{loading ? "กำลังค้นหา…" : data && `พบ ${data.total.toLocaleString("th-TH")} ใบ`}</p>
+      <p role="status" className="summary">{loading ? <span className="wait">กำลังค้นหา…</span> : data && `พบ ${data.total.toLocaleString("th-TH")} ใบ`}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {data?.total === 0 && !loading && <p className="empty">ไม่มีใบวางบิล{params.size > 0 && "ที่ตรงกับการค้นหา"}</p>}
       {data && <Pager total={data.total} {...paging} top />}
@@ -102,7 +102,7 @@ export function BillingRun({ trial }: { trial: boolean }) {
           </label>
         </section>
       )}
-      {round && !data && !error && <p role="status">กำลังโหลด…</p>}
+      {round && !data && !error && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {round && data && <RunForm key={round} round={round} rows={data} />}
     </>
   );
@@ -188,7 +188,7 @@ export function BillingPick() {
   return (
     <>
       <div className="title"><h1>เลือกบิลที่จะวาง รอบเดือน {thaiMonth(round)}</h1><Link className="button quiet" to={`/billing/new?round=${round}`}>กลับ</Link></div>
-      {loading && <p role="status">กำลังโหลด…</p>}
+      {loading && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {error && <p className="error" role="alert">{error}</p>}
       {data && (
         <form onSubmit={submit.onSubmit}>
@@ -231,7 +231,7 @@ export function BillingRunPage() {
         <Link className="button quiet" to="/billing">ไปหน้าใบวางบิล</Link>
         {live.length > 0 && <button type="button" onClick={() => window.print()}>พิมพ์ทั้ง {live.length} ใบ</button>}
       </div>
-      {loading && <p role="status">กำลังโหลด…</p>}
+      {loading && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {error && <p className="error" role="alert">{error}</p>}
       {data && (
         <>
@@ -276,7 +276,7 @@ export function BillingNote({ canEdit }: { canEdit: boolean }) {
         {note && <button type="button" onClick={() => window.print()}>พิมพ์</button>}
         {note && note.in_run > 1 && <Link className="button quiet" to={`/billing/run/${note.run}`}>ดูทั้งชุด ({note.in_run} ใบ)</Link>}
       </div>
-      {loading && <p role="status">กำลังโหลด…</p>}
+      {loading && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {error && <p className="error" role="alert">{error}</p>}
       {data && (
         <>

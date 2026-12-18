@@ -105,6 +105,8 @@ export class ApiError extends Error {
 type Options = { method?: "POST" | "PUT"; body?: unknown; signal?: AbortSignal };
 
 export async function api<T>(url: string, options: Options = {}): Promise<T> {
+  // Another person may sign in next, with other rights: never show them what the last one saw.
+  if (url === "/api/login" || url === "/api/logout") cache.clear();
   let response: Response;
   try {
     response = await fetch(url, {
@@ -120,28 +122,45 @@ export async function api<T>(url: string, options: Options = {}): Promise<T> {
     throw new Error("ติดต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบเครือข่ายแล้วลองใหม่");
   }
   if (response.ok) return response.status === 204 ? (undefined as T) : response.json();
-  if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT));
+  if (response.status === 401) {
+    cache.clear();
+    window.dispatchEvent(new Event(SIGNED_OUT));
+  }
   const problem = await response.json().catch(() => null);
   throw new ApiError(typeof problem?.detail === "string" ? problem.detail : "เกิดข้อผิดพลาด กรุณาลองใหม่", problem?.fields, response.status);
 }
 
-/** Loads a URL, or nothing for null. The previous result stays visible while the next one loads. */
-export function useApi<T>(url: string | null) {
+/** The last answer per URL, for lists opened with `remember`: they show at once while they reload. Emptied when who is signed in changes. */
+const cache = new Map<string, unknown>();
+
+/**
+ * Loads a URL, or nothing for null. The previous result stays visible while the next one loads.
+ * `remember` shows the last answer for the URL at once: only for lists, never for what a form starts from.
+ */
+export function useApi<T>(url: string | null, { remember = false } = {}) {
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{ url: string; data?: T; error?: string }>();
   useEffect(() => {
     if (url === null) return;
     const abort = new AbortController();
     api<T>(url, { signal: abort.signal }).then(
-      (data) => setResult({ url, data }),
+      (data) => {
+        if (remember) {
+          cache.delete(url);
+          cache.set(url, data);
+          if (cache.size > 50) cache.delete(cache.keys().next().value!); // the oldest: some reports have thousands of rows
+        }
+        setResult({ url, data });
+      },
       (error: Error) => abort.signal.aborted || setResult({ url, error: error.message }),
     );
     return () => abort.abort();
-  }, [url, version]);
+  }, [url, version, remember]);
+  const cached = remember && url !== null && result?.url !== url && cache.has(url);
   return {
-    data: url === null ? undefined : result?.data,
-    error: url === null ? undefined : result?.error,
-    loading: url !== null && result?.url !== url,
+    data: url === null ? undefined : cached ? (cache.get(url) as T) : result?.data,
+    error: url === null || cached ? undefined : result?.error,
+    loading: url !== null && result?.url !== url && !cached,
     reload: () => setVersion((v) => v + 1),
   };
 }

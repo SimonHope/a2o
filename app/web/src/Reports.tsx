@@ -44,7 +44,7 @@ export function Reports({ user }: { user: User }) {
         : { date_from: get("date_from", `${today().slice(0, 8)}01`), date_to: get("date_to", today()), by: get("by", "day"), book: get("book", "all"), ...(params.get("product_id") && { product_id: params.get("product_id")! }) });
   const yearAgo = new Date(today());
   yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1);
-  const { data, error, loading } = useApi<Report>(`/api/reports/${name}?${query}`);
+  const { data, error, loading } = useApi<Report>(`/api/reports/${name}?${query}`, { remember: true });
   const categories = useApi<{ id: number; name: string }[] | { rows: { id: number; name: string }[] }>(name === "stock" ? "/api/categories" : null).data;
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -111,7 +111,7 @@ export function Reports({ user }: { user: User }) {
             )}
         </div>
       )}
-      {loading && <p role="status" className="summary">กำลังโหลด…</p>}
+      {loading && <p role="status" className="summary"><span className="wait">กำลังโหลด…</span></p>}
       {error && <p className="error" role="alert">{error}</p>}
       {data && !error && (
         <>

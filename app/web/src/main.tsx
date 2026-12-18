@@ -36,7 +36,7 @@ function App() {
   }, []);
 
   if (user === null) return <Login onDone={setUser} />;
-  if (!user) return <p className="page" role="status">{error || "กำลังโหลด…"}</p>;
+  if (!user) return <p className="page" role="status">{error || <span className="wait">กำลังโหลด…</span>}</p>;
   if (user.must_change_password)
     return <NewPassword onDone={() => setUser({ ...user, must_change_password: false })} />;
 

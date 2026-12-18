@@ -36,12 +36,12 @@ type Row = {
 function Bought({ id, path, canOpen, children }: { id: number; path: string; canOpen: boolean; children: ReactNode }) {
   const [params] = useSearchParams();
   const paging = usePaging();
-  const { data, error, loading } = useApi<{ total: number; rows: Row[] }>(`/api/customers/${id}/products?${params}&size=${paging.size}`);
+  const { data, error, loading } = useApi<{ total: number; rows: Row[] }>(`/api/customers/${id}/products?${params}&size=${paging.size}`, { remember: true });
   const amounts = data?.rows[0]?.amount !== undefined;
   return (
     <>
       <Search path={path} label="รหัส เบอร์โรงงาน หรือชื่อสินค้า">{children}<DateRange /></Search>
-      <p role="status" className="summary">{loading ? "กำลังค้นหา…" : data && `พบ ${data.total.toLocaleString("th-TH")} รายการ`}</p>
+      <p role="status" className="summary">{loading ? <span className="wait">กำลังค้นหา…</span> : data && `พบ ${data.total.toLocaleString("th-TH")} รายการ`}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {data?.total === 0 && !loading && <p className="empty">ไม่พบสินค้าที่ลูกค้านี้ซื้อ</p>}
       {data && <Pager total={data.total} {...paging} top />}

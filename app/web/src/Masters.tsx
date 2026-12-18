@@ -101,7 +101,7 @@ export function MasterList({ kind, user }: Props) {
   const [params] = useSearchParams();
   const paging = usePaging();
   const categories = useCategories(kind);
-  const { data, error, loading } = useApi<List>(`/api/${kind}?${params}&size=${paging.size}`);
+  const { data, error, loading } = useApi<List>(`/api/${kind}?${params}&size=${paging.size}`, { remember: true });
   const columns = [...master.columns.map((name) => master.fields.find((f) => f.name === name)!), ...(master.shown ?? [])];
 
   const cell = (f: Field, row: Row) => {
@@ -124,7 +124,7 @@ export function MasterList({ kind, user }: Props) {
         <label className="check"><input name="inactive" type="checkbox" value="true" defaultChecked={params.has("inactive")} />รวมที่เลิกใช้แล้ว</label>
       </Search>
       <p role="status" className="summary">
-        {loading ? "กำลังค้นหา…" : data && `พบ ${data.total.toLocaleString("th-TH")} รายการ`}
+        {loading ? <span className="wait">กำลังค้นหา…</span> : data && `พบ ${data.total.toLocaleString("th-TH")} รายการ`}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       {data?.total === 0 && !loading && <p className="empty">ไม่พบ{master.noun}ที่ตรงกับการค้นหา ลองพิมพ์แค่บางส่วน หรือเลือกตัวกรองให้กว้างขึ้น</p>}
@@ -193,7 +193,7 @@ export function MasterPage({ kind, user }: Props) {
   return (
     <>
       <button type="button" className="quiet" onClick={back}>กลับ</button>
-      {loading && <p role="status">กำลังโหลด…</p>}
+      {loading && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {loadError && <p className="error" role="alert">{loadError}</p>}
       {kind === "customers" && record && (
         <>

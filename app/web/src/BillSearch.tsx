@@ -39,7 +39,7 @@ export function BillSearch({ kind, canEdit }: { kind: Kind; canEdit?: boolean })
 export function BillResults({ kind, path, label, acct, children }: { kind: Kind; path: string; label: string; acct?: string; children?: ReactNode }) {
   const [params] = useSearchParams();
   const paging = usePaging();
-  const { data, error, loading } = useApi<BillList>(`/api/bills/${kind}?${params}&size=${paging.size}${acct ? `&acct=${encodeURIComponent(acct)}` : ""}`);
+  const { data, error, loading } = useApi<BillList>(`/api/bills/${kind}?${params}&size=${paging.size}${acct ? `&acct=${encodeURIComponent(acct)}` : ""}`, { remember: true });
 
   const from = params.get("date_from");
   const to = params.get("date_to");
@@ -55,7 +55,7 @@ export function BillResults({ kind, path, label, acct, children }: { kind: Kind;
       </Search>
 
       <p role="status" className="summary">
-        {loading ? "กำลังค้นหา…" : data && `พบ ${data.total.toLocaleString("th-TH")} บิล ${range}`}
+        {loading ? <span className="wait">กำลังค้นหา…</span> : data && `พบ ${data.total.toLocaleString("th-TH")} บิล ${range}`}
         {data && <span>ข้อมูลจาก KAcc ถึงวันที่ {thaiDate(data.as_of)}</span>}
       </p>
       {error && <p className="error" role="alert">{error}</p>}
