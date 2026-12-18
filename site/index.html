@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A2O ระบบขาย ซื้อ และสต็อก สำหรับร้านอะไหล่</title>
+  <meta name="description" content="ระบบขาย ซื้อ สต็อก วางบิล และรายงานภาษี บนเว็บ สำหรับธุรกิจอะไหล่" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='4 3 40 42' fill='none' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path fill='%230f675f' stroke='%230f675f' d='M24 5 40 14.2v19.6L24 43 8 33.8V14.2z'/><path stroke='%23fff' d='M15 33 24 14l9 19'/><circle fill='%238fd3bf' cx='24' cy='30' r='2.9'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai+Looped:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg: #f7f8f7; --card: #fff; --text: #1b2421; --muted: #5a6763; --line: #dfe5e2; --brand: #0f675f; --brand-text: #fff; --soft: #e3f3ee; color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #111715; --card: #18201d; --text: #e7eeeb; --muted: #9db0aa; --line: #2b3632; --brand: #4fb8a3; --brand-text: #0b1210; --soft: #17302a; color-scheme: dark; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Noto Sans Thai Looped", system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    a { color: var(--brand); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.25rem; color: var(--text); text-decoration: none; }
+    .brand svg { width: 36px; height: 36px; }
+    .button { display: inline-block; padding: 10px 20px; border-radius: 8px; background: var(--brand); color: var(--brand-text); font-weight: 600; text-decoration: none; }
+    .button.quiet { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+    .button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+    .hero { padding: 48px 0 32px; text-align: center; }
+    .hero h1 { font-size: clamp(1.8rem, 4.5vw, 2.8rem); line-height: 1.3; margin: 0 0 16px; }
+    .hero p { color: var(--muted); font-size: 1.1rem; max-width: 640px; margin: 0 auto 28px; }
+    .hero .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .preview { margin: 40px auto 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: 0 12px 40px rgb(0 0 0 / 0.12); }
+    .preview .bar { display: flex; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    .preview .bar span { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+    .preview iframe { display: block; width: 100%; height: min(70vh, 620px); border: 0; }
+    section h2 { font-size: 1.6rem; text-align: center; margin: 64px 0 24px; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 0; }
+    .features li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+    .features h3 { margin: 0 0 6px; font-size: 1.1rem; }
+    .features p { margin: 0; color: var(--muted); }
+    .band { margin: 64px 0 0; padding: 40px 20px; background: var(--soft); border-radius: 12px; text-align: center; }
+    .band p { color: var(--muted); max-width: 620px; margin: 8px auto 24px; }
+    footer { padding: 40px 0; color: var(--muted); font-size: 0.9rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="./">
+        <svg viewBox="4 3 40 42" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#0f675f" stroke="#0f675f" d="M24 5 40 14.2v19.6L24 43 8 33.8V14.2z"/><path stroke="#fff" d="M15 33 24 14l9 19"/><circle fill="#8fd3bf" cx="24" cy="30" r="2.9"/></svg>
+        A2O
+      </a>
+      <a class="button" href="demo/">ลองเดโม</a>
+    </header>
+
+    <main>
+      <div class="hero">
+        <h1>ระบบขาย ซื้อ และสต็อก<br />สำหรับธุรกิจอะไหล่</h1>
+        <p>เปิดบิล ลงบิลซื้อ ดูสต็อก วางบิล และออกรายงานภาษี บนเว็บ ใช้ได้จากทุกเครื่องในร้าน ไม่ต้องติดตั้งโปรแกรม</p>
+        <div class="actions">
+          <a class="button" href="demo/">ลองใช้เดโม</a>
+          <a class="button quiet" href="#features">ดูความสามารถ</a>
+        </div>
+        <div class="preview">
+          <div class="bar" aria-hidden="true"><span></span><span></span><span></span></div>
+          <iframe src="demo/sales" title="ตัวอย่างหน้าบิลขายในเดโม" loading="lazy"></iframe>
+        </div>
+      </div>
+
+      <section id="features">
+        <h2>ทำอะไรได้บ้าง</h2>
+        <ul class="features">
+          <li><h3>บิลขายและใบกำกับภาษี</h3><p>เปิดบิล VAT และไม่มี VAT ลดหนี้ รับคืน และพิมพ์ใบกำกับภาษีจากหน้าเดียวกัน</p></li>
+          <li><h3>บิลซื้อและใบสั่งซื้อ</h3><p>ทำใบสั่งซื้อ รับของตามใบสั่ง และลงบิลซื้อพร้อมราคาซื้อล่าสุดของแต่ละผู้ขาย</p></li>
+          <li><h3>สต็อกสองบัญชี</h3><p>คงเหลือแยกบัญชี VAT และไม่มี VAT พร้อมบัตรสต็อกที่ย้อนดูได้ทุกรายการ</p></li>
+          <li><h3>วางบิลตามรอบ</h3><p>รวมบิลที่ถึงรอบของลูกค้าแต่ละราย ตามวันตัดรอบที่ตั้งไว้ แล้วออกใบวางบิลทีเดียว</p></li>
+          <li><h3>รายงานภาษีและยอดขาย</h3><p>รายงานภาษีซื้อ ภาษีขาย สรุปยอดขายรายวัน รายเดือน รายลูกค้า พิมพ์หรือโหลดเป็น Excel</p></li>
+          <li><h3>สิทธิ์ผู้ใช้และประวัติ</h3><p>กำหนดว่าใครดูหรือแก้อะไรได้ และเห็นว่าใครแก้ข้อมูลอะไร เมื่อไร</p></li>
+        </ul>
+      </section>
+
+      <div class="band">
+        <h2 style="margin: 0">ยอดเงินตรงทุกสตางค์</h2>
+        <p>คิดเงินด้วยทศนิยมแบบแม่นยำ ไม่ปัดเศษผิด ยอดก่อนภาษี ภาษี และยอดรวม ตรงกันทุกบิลและทุกรายงาน</p>
+        <a class="button" href="demo/">เปิดเดโม</a>
+      </div>
+    </main>
+
+    <footer>ข้อมูลในเดโมเป็นข้อมูลสมมติทั้งหมด เดโมดูได้อย่างเดียว ไม่บันทึกอะไร</footer>
+  </div>
+</body>
+</html>

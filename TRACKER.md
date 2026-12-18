@@ -218,6 +218,9 @@ purchasing waits for the biggest open decision):
     baht (returns taken off). The data form is the third tab. 46% of KAcc's sales lines have no product, so those are
     grouped by the words on the bill. The stock role and the sales counter don't get the baht, as they have no sales totals.
     For the 25 customers with the most lines, bills, quantities and baht equal KAcc's.
+- 2026-12-18: Landing page (`site/index.html`) and a read-only demo of the app on made-up data, for GitHub Pages
+  (`.github/workflows/pages.yml`). `VITE_DEMO=1` builds in `app/web/src/demo.ts`, which answers `/api` in the browser;
+  the normal build leaves it out. Names no customer and no KAcc on the landing page. Not deployed yet: needs Pages turned on.
 
 ## Remaining tasks
 

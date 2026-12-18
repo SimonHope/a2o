@@ -1,0 +1,36 @@
+# The landing page (site/) and a read-only demo of the app on made-up data (src/demo.ts), on GitHub Pages.
+# Needs Settings → Pages → Source: GitHub Actions. Pages is public even when the repo is private.
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: ["app/web/**", "site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26 }
+      - run: npm ci
+        working-directory: app/web
+      - run: npm run build -- --base "/${{ github.event.repository.name }}/demo/" --outDir "$GITHUB_WORKSPACE/_site/demo"
+        working-directory: app/web
+        env: { VITE_DEMO: "1" }
+      # Pages has no rewrites: a deep link like /demo/sales falls to 404.html, which is the app itself.
+      - run: cp _site/demo/index.html _site/404.html && cp site/* _site/
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: _site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -19,6 +19,8 @@ import { Logo } from "./Logo";
 import { ThemeButton } from "./Theme";
 import { Users } from "./Users";
 
+if (import.meta.env.VITE_DEMO) await import("./demo");
+
 function App() {
   const location = useLocation();
   const [user, setUser] = useState<User | null>();
@@ -122,7 +124,7 @@ function App() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <App />
     </BrowserRouter>
   </StrictMode>,

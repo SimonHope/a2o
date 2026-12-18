@@ -56,7 +56,7 @@ export function Reports({ user }: { user: User }) {
         <h1>รายงาน</h1>
         <div className="actions">
           <button type="button" disabled={!data?.rows.length || loading} onClick={() => window.print()}>พิมพ์</button>
-          <a className="button quiet" href={`/api/reports/${name}/excel?${query}`}>โหลดเป็น Excel</a>
+          {!import.meta.env.VITE_DEMO && <a className="button quiet" href={`/api/reports/${name}/excel?${query}`}>โหลดเป็น Excel</a>}
         </div>
       </div>
       <form className="search" onSubmit={submit} key={params.toString()}>
