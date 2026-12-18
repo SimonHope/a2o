@@ -1,3 +1,5 @@
+import { Crumbs } from "./Crumbs";
+import { DateInput } from "./DateInput";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, useApi, useSubmit } from "./api";
@@ -153,7 +155,7 @@ function RunForm({ round, rows }: { round: string; rows: Pending[] }) {
   return (
     <form onSubmit={onSubmit}>
       <div className="card search">
-        <label>วันที่วางบิล<input name="note_date" type="date" defaultValue={today()} required /></label>
+        <label>วันที่วางบิล<DateInput name="note_date" defaultValue={today()} required /></label>
         <p className="wide" role="status">เลือกไว้ <strong>{chosen.length}</strong> ใบ รวม <strong>{sum(chosen)}</strong> บาท</p>
         <button disabled={busy || chosen.length === 0}>{busy ? "กำลังออกใบวางบิล…" : `ออกใบวางบิล ${chosen.length} ใบ`}</button>
       </div>
@@ -194,7 +196,7 @@ export function BillingPick() {
         <form onSubmit={submit.onSubmit}>
           <h2 className="customer">{data.customer.name} <span className="code">{data.customer.code}</span> <Book vat={params.get("vat") === "true"} /></h2>
           <div className="card search">
-            <label>วันที่วางบิล<input name="note_date" type="date" defaultValue={today()} required /></label>
+            <label>วันที่วางบิล<DateInput name="note_date" defaultValue={today()} required /></label>
             <p className="wide" role="status">เลือกไว้ <strong>{chosen.length}</strong> บิล รวม <strong>{sum(chosen)}</strong> บาท</p>
             <button disabled={submit.busy || chosen.length === 0}>ออกใบวางบิล</button>
           </div>
@@ -261,7 +263,6 @@ export function BillingRunPage() {
 export function BillingNote({ canEdit }: { canEdit: boolean }) {
   const { id } = useParams();
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const { data, error, loading, reload } = useApi<Note | OldNote>(id ? `/api/billing/${id}` : `/api/billing/kacc?${params}`);
   const note = data && "id" in data ? data : undefined;
   const canceled = data && ("id" in data ? data.canceled_at !== null : data.canceled);
@@ -271,8 +272,8 @@ export function BillingNote({ canEdit }: { canEdit: boolean }) {
   });
   return (
     <>
+      <Crumbs to="/billing" label="ใบวางบิล" current={data?.number} />
       <div className="actions">
-        <button type="button" className="quiet" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/billing"))}>กลับ</button>
         {note && <button type="button" onClick={() => window.print()}>พิมพ์</button>}
         {note && note.in_run > 1 && <Link className="button quiet" to={`/billing/run/${note.run}`}>ดูทั้งชุด ({note.in_run} ใบ)</Link>}
       </div>

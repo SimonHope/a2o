@@ -36,3 +36,29 @@ export const discounts = (l: Line) => {
 
 const monthFormat = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", { month: "short", year: "numeric", timeZone: "UTC" });
 export const thaiMonth = (iso: string) => (iso ? monthFormat.format(new Date(iso)).replace("พ.ศ. ", "") : "");
+
+/** "2026-12-18" → "18/12/2569", "2026-12" → "12/2569": the Buddhist year, as people write it. */
+export const toThai = (iso: string) => {
+  const [y, m, d] = iso.split("-");
+  if (!y || !m) return "";
+  const monthYear = `${Number(m)}/${Number(y) + 543}`;
+  return d ? `${Number(d)}/${monthYear}` : monthYear;
+};
+
+/**
+ * Reads a typed date back: day/month/year (or month/year) with any separator, the year Buddhist (2569, or 69)
+ * or Western (2026). "" when the box is empty, null when it is no real date.
+ */
+export const fromThai = (text: string, month = false): string | null => {
+  const parts = text.trim().split(/\D+/).filter(Boolean).map(Number);
+  if (parts.length === 0) return "";
+  if (parts.length !== (month ? 2 : 3)) return null;
+  const [d, m, year] = month ? [1, ...parts] : parts;
+  let y = year!;
+  if (y < 100) y += 2500;
+  if (y > 2400) y -= 543;
+  const date = new Date(Date.UTC(y, m! - 1, d));
+  if (y < 1900 || y > 2099 || date.getUTCMonth() !== m! - 1 || date.getUTCDate() !== d) return null;
+  const iso = date.toISOString().slice(0, 10);
+  return month ? iso.slice(0, 7) : iso;
+};

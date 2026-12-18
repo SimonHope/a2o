@@ -1,3 +1,4 @@
+import { DateInput } from "./DateInput";
 import { type FormEvent, type ReactNode, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -53,10 +54,10 @@ export const BOOKS = [["vat", "VAT"], ["nonvat", "ไม่มี VAT"]] as cons
 
 export function DateRange() {
   const [params] = useSearchParams();
-  return ([["date_from", "ตั้งแต่วันที่ (ค.ศ.)"], ["date_to", "ถึงวันที่ (ค.ศ.)"]] as const).map(([name, label]) => (
+  return ([["date_from", "ตั้งแต่วันที่ (พ.ศ.)"], ["date_to", "ถึงวันที่ (พ.ศ.)"]] as const).map(([name, label]) => (
     <label key={name}>
       {label}
-      <input name={name} type="date" min="1900-01-01" max="2099-12-31" defaultValue={params.get(name) ?? ""} />
+      <DateInput name={name} defaultValue={params.get(name) ?? ""} />
     </label>
   ));
 }

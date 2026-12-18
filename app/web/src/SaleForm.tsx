@@ -1,3 +1,4 @@
+import { DateInput } from "./DateInput";
 import { type FormEvent, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { api, useApi } from "./api";
@@ -124,12 +125,12 @@ function Editor({ defaults, draft, isReturn, onChangeCustomer }: { defaults: Def
               </select>
             </label>
           )}
-          <label>วันที่บิล (ค.ศ.)
-            <input type="date" required max={today()} value={head.bill_date} onChange={(e) => set({ bill_date: e.target.value })} />
+          <label>วันที่บิล (พ.ศ.)
+            <DateInput required max={today()} value={head.bill_date} onChange={(v) => set({ bill_date: v })} />
           </label>
           {!isReturn && !head.cash && (
-            <label>ครบกำหนด (ค.ศ.)
-              <input type="date" value={head.due_date || totals?.due_date || ""} onChange={(e) => set({ due_date: e.target.value })} />
+            <label>ครบกำหนด (พ.ศ.)
+              <DateInput value={head.due_date || totals?.due_date || ""} onChange={(v) => set({ due_date: v })} />
               <small>{head.due_date ? "กำหนดเอง ลบเพื่อให้คิดจากเครดิตและวันตัดรอบ" : "คิดจากเครดิตและวันตัดรอบของลูกค้า"}</small>
             </label>
           )}

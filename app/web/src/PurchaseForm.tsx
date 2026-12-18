@@ -1,3 +1,4 @@
+import { DateInput } from "./DateInput";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, ApiError, useApi } from "./api";
@@ -169,12 +170,12 @@ function Editor({ defaults, draft, isReturn, isOrder, onChangeSupplier }: Props)
                 onChange={(e) => { set({ number: e.target.value }); setDuplicate(""); setConfirmed(false); }} />
             </label>
           )}
-          <label>{isOrder ? "วันที่สั่ง (ค.ศ.)" : "วันที่บิล (ค.ศ.)"}
-            <input type="date" required max={today()} value={head.bill_date} onChange={(e) => set({ bill_date: e.target.value })} />
+          <label>{isOrder ? "วันที่สั่ง (พ.ศ.)" : "วันที่บิล (พ.ศ.)"}
+            <DateInput required max={today()} value={head.bill_date} onChange={(v) => set({ bill_date: v })} />
           </label>
           {!isOrder && !head.cash && (
-            <label>ครบกำหนด (ค.ศ.)
-              <input type="date" value={head.due_date || totals?.due_date || ""} onChange={(e) => set({ due_date: e.target.value })} />
+            <label>ครบกำหนด (พ.ศ.)
+              <DateInput value={head.due_date || totals?.due_date || ""} onChange={(v) => set({ due_date: v })} />
               <small>{head.due_date ? "กำหนดเอง ลบเพื่อให้คิดจากเครดิตและวันตัดรอบ" : "คิดจากเครดิตและวันตัดรอบของผู้ขาย"}</small>
             </label>
           )}

@@ -1,3 +1,4 @@
+import { Crumbs } from "./Crumbs";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api, useApi, useSubmit, type User } from "./api";
@@ -183,7 +184,6 @@ export function MasterPage({ kind, user }: Props) {
     setSaved(true);
   });
 
-  const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate(`/${kind}`));
   const show = (f: Field | undefined, value: Value) => {
     if (value === null || value === "") return "ว่าง";
     if (typeof value === "boolean") return value ? "ใช่" : "ไม่ใช่";
@@ -192,7 +192,7 @@ export function MasterPage({ kind, user }: Props) {
 
   return (
     <>
-      <button type="button" className="quiet" onClick={back}>กลับ</button>
+      <Crumbs to={`/${kind}`} label={master.title} current={record ? record.name : loading ? undefined : `เพิ่ม${master.noun}`} />
       {loading && <p role="status"><span className="wait">กำลังโหลด…</span></p>}
       {loadError && <p className="error" role="alert">{loadError}</p>}
       {kind === "customers" && record && (

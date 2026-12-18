@@ -1,4 +1,5 @@
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Crumbs } from "./Crumbs";
+import { Link, useParams, useSearchParams } from "react-router";
 import { api, useApi, useSubmit } from "./api";
 import { num, thaiDate, thaiTime } from "./format";
 import { Pager, usePaging } from "./Pager";
@@ -62,7 +63,6 @@ export function OrderList({ canEdit }: { canEdit: boolean }) {
 
 export function OrderPage({ canEdit }: { canEdit: boolean }) {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { data, error, loading, reload } = useApi<OrderData>(`/api/orders/${id}`);
   const close = useSubmit(async (form) => {
     await api(`/api/orders/${id}/close`, { body: { reason: form.get("reason") } });
@@ -72,8 +72,8 @@ export function OrderPage({ canEdit }: { canEdit: boolean }) {
   const open = o?.status === "waiting" || o?.status === "partial";
   return (
     <>
+      <Crumbs to="/orders" label="ใบสั่งซื้อ" current={o?.number} />
       <div className="actions">
-        <button type="button" className="quiet" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/orders"))}>กลับ</button>
         {canEdit && o && <Link className="button quiet" to={`/orders/new?id=${o.id}`}>ทำใบใหม่จากใบนี้</Link>}
       </div>
       {loading && <p role="status"><span className="wait">กำลังโหลด…</span></p>}

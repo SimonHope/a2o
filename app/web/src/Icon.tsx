@@ -12,6 +12,7 @@ const PATHS = {
   user: "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1",
   signOut: "M10 4H5v16h5M15 8l4 4-4 4M19 12H9.5",
   menu: "M4 6h16M4 12h16M4 18h16",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   fold: "M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3",
   unfold: "M4 4h16v16H4zM9 4v16M13 9l3 3-3 3",
   moon: "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z",

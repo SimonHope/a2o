@@ -3,6 +3,7 @@
  * Built only when VITE_DEMO is set (main.tsx). Read-only: every save is refused, nothing is kept.
  */
 import type { Bill, Kind, Line, User } from "./api";
+import { thaiDate, thaiMonth } from "./format";
 
 // The same made-up data on every visit.
 let seed = 20261218;
@@ -161,7 +162,7 @@ function report(name: string, q: URLSearchParams) {
       .map((d, i) => [i + 1, d.bill.billdate, d.bill.billno, d.bill.acctname, customers[d.partyId - 1].tax_id, "00000", d.bill.beforetax, d.bill.tax, d.bill.aftertax]);
     const columns = [{ key: "n", label: "ลำดับ", kind: "count" }, { key: "date", label: "วันที่", kind: "date" }, { key: "number", label: "เลขที่", kind: "text" },
       { key: "name", label: "ลูกค้า", kind: "text" }, { key: "tax_id", label: "เลขผู้เสียภาษี", kind: "text" }, { key: "branch", label: "สาขา", kind: "text" }, ...money];
-    return { ...base, title: "รายงานภาษีขาย", subtitle: `เดือนภาษี ${month}`, columns, rows, totals: totals(rows, 6) };
+    return { ...base, title: "รายงานภาษีขาย", subtitle: `ประจำเดือน ${thaiMonth(month)}`, columns, rows, totals: totals(rows, 6) };
   }
   if (name === "sales") {
     const by = q.get("by") ?? "day";
@@ -174,7 +175,7 @@ function report(name: string, q: URLSearchParams) {
     const rows = [...groups].map(([label, list]) => [label, list.length, add(list, "beforetax"), add(list, "tax"), add(list, "aftertax")]);
     const columns = [{ key: "label", label: { day: "วันที่", month: "เดือน", party: "ลูกค้า" }[by as "day"], kind: by === "party" ? "text" : by === "day" ? "date" : "month" },
       { key: "bills", label: "จำนวนบิล", kind: "count" }, ...money];
-    return { ...base, title: "สรุปยอดขาย", subtitle: `${q.get("date_from")} ถึง ${q.get("date_to")}`, columns, rows, totals: totals(rows, 2) };
+    return { ...base, title: "สรุปยอดขาย", subtitle: `${thaiDate(q.get("date_from"))} ถึง ${thaiDate(q.get("date_to"))}`, columns, rows, totals: totals(rows, 2) };
   }
 }
 

@@ -1,5 +1,10 @@
+// The printed forms keep Noto: their layouts were measured in it.
 import "@fontsource/noto-sans-thai-looped/400.css";
 import "@fontsource/noto-sans-thai-looped/600.css";
+import "@fontsource/noto-sans-thai/400.css";
+import "@fontsource/noto-sans-thai/500.css";
+import "@fontsource/noto-sans-thai/600.css";
+import "@fontsource/noto-sans-thai/700.css";
 import "./style.css";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -20,6 +25,28 @@ import { ThemeButton } from "./Theme";
 import { Users } from "./Users";
 
 if (import.meta.env.VITE_DEMO) await import("./demo");
+
+// Each table cell carries its column's name, so a narrow screen can show rows as cards (style.css, max-width 640px).
+// shortcut: one observer labels every table instead of data-label in each component; move it there if a table needs other names.
+const labelCells = () => {
+  for (const table of document.querySelectorAll<HTMLTableElement>(".scroll table")) {
+    const names = [...(table.tHead?.rows[0]?.cells ?? [])].flatMap((th) => Array<string>(th.colSpan).fill(th.textContent?.trim() ?? ""));
+    for (const body of table.tBodies)
+      for (const row of body.rows) {
+        let column = 0;
+        for (const cell of row.cells) {
+          const name = cell.colSpan > 1 ? "" : names[column] ?? ""; // a cell across columns (a total) speaks for itself
+          if (cell.dataset.label !== name) cell.dataset.label = name;
+          column += cell.colSpan;
+        }
+      }
+  }
+};
+let labelling = 0;
+new MutationObserver(() => {
+  cancelAnimationFrame(labelling);
+  labelling = requestAnimationFrame(labelCells);
+}).observe(document.getElementById("root")!, { childList: true, subtree: true });
 
 function App() {
   const location = useLocation();
@@ -60,9 +87,6 @@ function App() {
     <>
       <header className={narrow ? "narrow" : undefined}>
         <Link to="/sales" className="brand" onClick={() => setMenuOpen(false)}><Logo /></Link>
-        <button type="button" className="item fold-button" aria-label={narrow ? "ขยายเมนู" : "ย่อเมนู"} title={narrow ? "ขยายเมนู" : "ย่อเมนู"} aria-expanded={!narrow} aria-controls="menu" onClick={toggleMenu}>
-          <Icon name={narrow ? "unfold" : "fold"} />
-        </button>
         <button type="button" className="item menu-button" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(!menuOpen)}>
           <Icon name="menu" />เมนู
         </button>
@@ -79,6 +103,9 @@ function App() {
             })}
           </nav>
           <div className="me">
+            <button type="button" className="item fold-button" title={narrow ? "ขยายเมนู" : undefined} aria-expanded={!narrow} aria-controls="menu" onClick={toggleMenu}>
+              <Icon name={narrow ? "unfold" : "fold"} />{narrow ? "ขยายเมนู" : "ย่อเมนู"}
+            </button>
             <ThemeButton narrow={narrow} />
             <NavLink to="/password" className="item" title={narrow ? user.display_name : undefined} onClick={() => setMenuOpen(false)}><Icon name="user" />{user.display_name}</NavLink>
             <button type="button" className="item danger" title={narrow ? "ออกจากระบบ" : undefined} onClick={signOut}><Icon name="signOut" />ออกจากระบบ</button>

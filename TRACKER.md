@@ -202,6 +202,20 @@ purchasing waits for the biggest open decision):
   - **Left out on purpose:** purchases by staff (purchase bills name nobody), the materials report (308), profit (no
     costing method yet), a VAT-exempt sales report (all 22 such bills since 2024 are 0 baht).
 
+- 2026-12-18: **Restyled after a reference screenshot.** Same green colours as before; the logo gains a tagline
+  ("ระบบขาย ซื้อ และสต็อก"), larger page titles, rounder cards and inputs with a focus ring. The fold-menu button moved from the top corner to the
+  bottom group, with a label ("ย่อเมนู"). Screen font is now Noto Sans Thai (no loops)
+  (400–700); printed forms keep Noto Sans Thai Looped, because their layouts were measured in it.
+  - Dates are typed the Thai way, 18/12/2569 (also 18/12/69 or a Western year), with the browser's calendar behind a
+    button (`DateInput.tsx`); forms still send ISO dates. Self-check: `node app/web/checks/format.check.ts`.
+  - Wide tables keep their first column in view and show a shadow while there is more to the right. Under 640 px every
+    table row is a card, each line named after its column (labels set in `main.tsx`). The pager fits one line.
+  - Bill, order, billing-note and master pages open with a breadcrumb ("บิลขาย › BV2612-0187") instead of a Back button.
+  - Switching light and dark fades the whole screen (0.35 s, View Transitions); no fade for reduced motion.
+  - Sign-out is red words, not a red block; the report's Print button is secondary; menu headings line up with the icons.
+  - Checked on 15 demo pages, light and dark, at 375, 768, 1024 and 1400 px: contrast at least 4.5:1, no text under
+    15 px, no sideways page scroll. The sale, purchase and billing forms were not opened (the demo user can't edit).
+
 - 2026-12-17: **New look, with a dark mode.** The menu is now a column on the left, grouped by work (a button on narrow
   screens). New font (Noto Sans Thai Looped, 17 px) and calmer colours. Dark or light follows the computer until someone
   picks one; the choice stays in that browser. Printing is always black on white. Bill lines show their labels once.

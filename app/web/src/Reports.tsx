@@ -1,3 +1,4 @@
+import { DateInput } from "./DateInput";
 import { type FormEvent, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useSearchParams } from "react-router";
@@ -55,7 +56,7 @@ export function Reports({ user }: { user: User }) {
       <div className="title">
         <h1>รายงาน</h1>
         <div className="actions">
-          <button type="button" disabled={!data?.rows.length || loading} onClick={() => window.print()}>พิมพ์</button>
+          <button type="button" className="quiet" disabled={!data?.rows.length || loading} onClick={() => window.print()}>พิมพ์</button>
           {!import.meta.env.VITE_DEMO && <a className="button quiet" href={`/api/reports/${name}/excel?${query}`}>โหลดเป็น Excel</a>}
         </div>
       </div>
@@ -65,7 +66,7 @@ export function Reports({ user }: { user: User }) {
             {names.map((n) => <option key={n} value={n}>{REPORTS[n][0]}</option>)}
           </select>
         </label>
-        {name.startsWith("vat-") && <label>เดือนภาษี (ค.ศ.)<input type="month" name="month" required defaultValue={query.get("month")!.slice(0, 7)} /></label>}
+        {name.startsWith("vat-") && <label>เดือนภาษี (พ.ศ.)<DateInput month name="month" required defaultValue={query.get("month")!.slice(0, 7)} /></label>}
         {name === "stock" && (
           <label>หมวดสินค้า
             <select name="category_id" defaultValue={params.get("category_id") ?? ""} key={String(Boolean(categories))}>
@@ -78,8 +79,8 @@ export function Reports({ user }: { user: User }) {
         {(name === "sales" || name === "purchases") && (
           <>
             {params.has("product_id") && query.get("by") === "line" && <input type="hidden" name="product_id" value={params.get("product_id")!} />}
-            <label>ตั้งแต่ (ค.ศ.)<input type="date" name="date_from" required defaultValue={query.get("date_from")!} /></label>
-            <label>ถึง (ค.ศ.)<input type="date" name="date_to" required defaultValue={query.get("date_to")!} /></label>
+            <label>ตั้งแต่ (พ.ศ.)<DateInput name="date_from" required defaultValue={query.get("date_from")!} /></label>
+            <label>ถึง (พ.ศ.)<DateInput name="date_to" required defaultValue={query.get("date_to")!} /></label>
             <label>แยกตาม
               <select name="by" defaultValue={query.get("by")!} onChange={(e) => e.currentTarget.form!.requestSubmit()}>
                 <option value="bill">รายบิล</option><option value="day">วัน</option><option value="month">เดือน</option>

@@ -1,4 +1,5 @@
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Crumbs } from "./Crumbs";
+import { Link, useSearchParams } from "react-router";
 import { api, type Bill, type BillData, type Kind, type Line, type Made, useApi, useSubmit } from "./api";
 import { PARTY, Tags } from "./BillSearch";
 import { noteUrl } from "./Billing";
@@ -8,7 +9,6 @@ import { ReturnPaper } from "./ReturnPaper";
 
 export function BillPage({ kind, canEdit, canSeeNotes }: { kind: Kind; canEdit?: boolean; canSeeNotes?: boolean }) {
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const id = params.get("id");
   const { data, error, loading, reload } = useApi<BillData>(id ? `/api/${kind}/${id}` : `/api/bills/${kind}/detail?${params}`);
   const bill = data?.bills[0];
@@ -16,13 +16,11 @@ export function BillPage({ kind, canEdit, canSeeNotes }: { kind: Kind; canEdit?:
   const reusable = canEdit && data?.bills.length === 1 && !loading;
   const from = id ? `id=${id}` : new URLSearchParams({ no: bill?.billno ?? "", ...(kind === "purchases" && { acct: bill?.acctno ?? "" }) });
   const made = data?.sale ?? data?.purchase;
-  // Opened from a link, there is no search page to go back to.
-  const back = () => (window.history.state?.idx > 0 ? navigate(-1) : navigate(`/${kind}`));
 
   return (
     <>
+      <Crumbs to={`/${kind}`} label={kind === "sales" ? "บิลขาย" : "บิลซื้อ"} current={bill?.billno} />
       <div className="actions">
-        <button type="button" className="quiet" onClick={back}>กลับไปหน้าค้นหา</button>
         {(data?.sale || data?.purchase?.is_return) && <button type="button" onClick={() => window.print()}>พิมพ์</button>}
         {reusable && <Link className="button quiet" to={`/${kind}/new?${from}`}>ทำบิลใหม่จากบิลนี้</Link>}
         {reusable && bill?.billtype === "1" && !bill.canceled && (

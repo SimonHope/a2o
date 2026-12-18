@@ -7,7 +7,7 @@ export function Logo() {
         <path className="a" d="M15 33 24 14l9 19" />
         <circle cx="24" cy="30" r="2.9" />
       </svg>
-      A2O
+      <span>A2O<small>ระบบขาย ซื้อ และสต็อก</small></span>
     </>
   );
 }
